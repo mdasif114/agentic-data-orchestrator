@@ -3,27 +3,26 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 
 	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/clients"
+	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/models"
 )
 
-/*
-By default, the application retrieves current weather for Dublin.
-To retrieve weather for a different location, you can specify the latitude and longitude using command line arguments:
-To retrieve London weather:
-
-	go run main.go -lat=51.5074 -lon=-0.1278
-
-To retrieve Paris weather:
-
-	go run ./cmd/weather -lat=48.8566 -lon=2.3522
-*/
 func main() {
-	//Define a numeric command line argument
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+
 	latitude := flag.Float64(
 		"lat", 53.3498, "Latitude",
 	)
@@ -32,9 +31,48 @@ func main() {
 		"lon", -6.2603, "Longitude",
 	)
 
-	flag.Parse() //Read supplied arguments
+	city := flag.String(
+		"city", "", "City name",
+	)
 
-	//Cancel when the user interrupts the process
+	country := flag.String(
+		"country", "", "ISO country code",
+	)
+
+	locationID := flag.Int64(
+		"location-id", 0, "Select a matching location ID",
+	)
+
+	flag.Parse()
+
+	provided := make(map[string]bool)
+
+	flag.Visit(func(f *flag.Flag) {
+		provided[f.Name] = true
+	})
+
+	if provided["city"] &&
+		(provided["lat"] || provided["lon"]) {
+
+		return errors.New(
+			"use city or coordinates, not both",
+		)
+	}
+
+	if !provided["city"] &&
+		(provided["country"] || provided["location-id"]) {
+
+		return errors.New(
+			"country and location-id require city",
+		)
+	}
+
+	if provided["location-id"] && *locationID <= 0 {
+		return errors.New(
+			"location-id must be positive",
+		)
+	}
+
 	ctx, cancel := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -42,23 +80,114 @@ func main() {
 
 	defer cancel()
 
-	client := clients.NewWeatherClient() //Initialise the API integration
+	weatherClient := clients.NewWeatherClient()
 
-	//Retrieve validated weather data
-	weather, err := client.GetCurrentWeather(
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+
+	// Preserve Day 1 coordinate based execution.
+
+	if !provided["city"] {
+
+		weather, err := weatherClient.GetCurrentWeather(
+			ctx,
+			*latitude,
+			*longitude,
+		)
+
+		if err != nil {
+			return err
+		}
+
+		return encoder.Encode(weather)
+	}
+
+	// Day 2: Resolve the city dynamically.
+
+	geocoder := clients.NewGeocodingClient()
+
+	locations, err := geocoder.SearchLocations(
 		ctx,
-		*latitude,
-		*longitude,
+		*city,
+		*country,
+	)
+
+	if errors.Is(err, clients.ErrLocationNotFound) {
+		return fmt.Errorf(
+			"%w; try another spelling or country", err,
+		)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	location, err := selectLocation(
+		locations,
+		*locationID,
 	)
 
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 
-	encoder := json.NewEncoder(os.Stdout) //Write JSON to standard output
-	encoder.SetIndent("", "  ")
+	// Execute weather API using resolved coordinates.
 
-	if err := encoder.Encode(weather); err != nil {
-		log.Fatal(err)
+	weather, err := weatherClient.GetCurrentWeather(
+		ctx,
+		location.Latitude,
+		location.Longitude,
+	)
+
+	if err != nil {
+		return err
 	}
+
+	return encoder.Encode(models.CityWeatherResult{
+		Location: location,
+		Weather:  weather,
+	})
+}
+
+func selectLocation(
+	locations []models.Location,
+	id int64,
+) (models.Location, error) {
+
+	if id != 0 {
+
+		for _, location := range locations {
+
+			if location.ID == id {
+				return location, nil
+			}
+		}
+
+	} else if len(locations) == 1 {
+		return locations[0], nil
+	}
+
+	var message strings.Builder
+
+	message.WriteString(
+		"location selection required; refine city/country or supply -location-id:",
+	)
+
+	for _, location := range locations {
+
+		fmt.Fprintf(
+			&message,
+			"\n  %d: %s, %s, %s (%s) [%.4f, %.4f]",
+			location.ID,
+			location.Name,
+			location.Region,
+			location.Country,
+			location.CountryCode,
+			location.Latitude,
+			location.Longitude,
+		)
+	}
+
+	return models.Location{},
+		errors.New(message.String())
 }
