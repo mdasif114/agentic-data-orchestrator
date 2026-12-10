@@ -24,14 +24,6 @@ func main() {
 func run() error {
 
 	// ==================================================
-	// COMMON: Application execution mode
-	// ==================================================
-
-	mode := flag.String(
-		"mode", "weather", "Execution mode: weather or currency",
-	)
-
-	// ==================================================
 	// DAY 1: Weather using geographic coordinates
 	// ==================================================
 
@@ -60,22 +52,6 @@ func run() error {
 	)
 
 	// ==================================================
-	// DAY 3: Currency conversion
-	// ==================================================
-
-	from := flag.String(
-		"from", "EUR", "Source currency",
-	)
-
-	to := flag.String(
-		"to", "GBP", "Target currency",
-	)
-
-	amount := flag.Float64(
-		"amount", 100, "Amount to convert",
-	)
-
-	// ==================================================
 	// COMMON: Parse command line arguments
 	// ==================================================
 
@@ -91,88 +67,9 @@ func run() error {
 		provided[f.Name] = true
 	})
 
-	// Validate the execution mode.
-
-	if *mode != "weather" && *mode != "currency" {
-		return fmt.Errorf(
-			"unsupported execution mode: %q", *mode,
-		)
-	}
-
 	// ==================================================
-	// COMMON: Context and cancellation
+	// COMMON: Validate input arguments
 	// ==================================================
-
-	ctx, cancel := signal.NotifyContext(
-		context.Background(),
-		os.Interrupt,
-	)
-
-	defer cancel()
-
-	// ==================================================
-	// COMMON: JSON response encoder
-	// ==================================================
-
-	encoder := json.NewEncoder(os.Stdout)
-	encoder.SetIndent("", "  ")
-
-	// ==================================================
-	// DAY 3: Execute currency conversion
-	// ==================================================
-
-	if *mode == "currency" {
-
-		// Reject weather arguments in currency mode.
-
-		if provided["city"] ||
-			provided["country"] ||
-			provided["lat"] ||
-			provided["lon"] ||
-			provided["location-id"] {
-
-			return errors.New(
-				"weather arguments cannot be used in currency mode",
-			)
-		}
-
-		// Initialize the currency API client.
-
-		currencyClient := clients.NewCurrencyClient()
-
-		// Retrieve the exchange rate and convert the amount.
-
-		result, err := currencyClient.Convert(
-			ctx,
-			*from,
-			*to,
-			*amount,
-		)
-
-		if err != nil {
-			return err
-		}
-
-		// Return the currency result as JSON.
-		// Execution ends here in currency mode.
-
-		return encoder.Encode(result)
-	}
-
-	// ==================================================
-	// DAY 1 & DAY 2: Validate weather arguments
-	// ==================================================
-
-	// Reject currency arguments in weather mode.
-
-	if provided["from"] ||
-		provided["to"] ||
-		provided["amount"] {
-
-		return errors.New(
-			"currency arguments require -mode=currency",
-		)
-	}
 
 	// City and coordinates are mutually exclusive.
 
@@ -194,7 +91,7 @@ func run() error {
 		)
 	}
 
-	// Validate location selection.
+	// Validate the explicitly selected location ID.
 
 	if provided["location-id"] && *locationID <= 0 {
 		return errors.New(
@@ -202,12 +99,28 @@ func run() error {
 		)
 	}
 
-	// Initialize the weather API client.
+	// ==================================================
+	// COMMON: Context and cancellation
+	// ==================================================
+
+	ctx, cancel := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+	)
+
+	defer cancel()
+
+	// ==================================================
+	// COMMON: Initialize weather client and JSON encoder
+	// ==================================================
 
 	weatherClient := clients.NewWeatherClient()
 
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+
 	// ==================================================
-	// DAY 1: Weather using latitude and longitude
+	// DAY 1: Retrieve weather using coordinates
 	// ==================================================
 
 	if !provided["city"] {
@@ -226,7 +139,7 @@ func run() error {
 	}
 
 	// ==================================================
-	// DAY 2: Resolve the city dynamically using geocoding
+	// DAY 2: Resolve the city using geocoding
 	// ==================================================
 
 	geocoder := clients.NewGeocodingClient()
