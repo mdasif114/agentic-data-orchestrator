@@ -23,6 +23,18 @@ func main() {
 
 func run() error {
 
+	// ==================================================
+	// COMMON: Application execution mode
+	// ==================================================
+
+	mode := flag.String(
+		"mode", "weather", "Execution mode: weather or currency",
+	)
+
+	// ==================================================
+	// DAY 1: Weather using geographic coordinates
+	// ==================================================
+
 	latitude := flag.Float64(
 		"lat", 53.3498, "Latitude",
 	)
@@ -30,6 +42,10 @@ func run() error {
 	longitude := flag.Float64(
 		"lon", -6.2603, "Longitude",
 	)
+
+	// ==================================================
+	// DAY 2: Geocoding and dynamic city lookup
+	// ==================================================
 
 	city := flag.String(
 		"city", "", "City name",
@@ -43,13 +59,122 @@ func run() error {
 		"location-id", 0, "Select a matching location ID",
 	)
 
+	// ==================================================
+	// DAY 3: Currency conversion
+	// ==================================================
+
+	from := flag.String(
+		"from", "EUR", "Source currency",
+	)
+
+	to := flag.String(
+		"to", "GBP", "Target currency",
+	)
+
+	amount := flag.Float64(
+		"amount", 100, "Amount to convert",
+	)
+
+	// ==================================================
+	// COMMON: Parse command line arguments
+	// ==================================================
+
 	flag.Parse()
+
+	if flag.NArg() != 0 {
+		return errors.New("unexpected positional arguments")
+	}
 
 	provided := make(map[string]bool)
 
 	flag.Visit(func(f *flag.Flag) {
 		provided[f.Name] = true
 	})
+
+	// Validate the execution mode.
+
+	if *mode != "weather" && *mode != "currency" {
+		return fmt.Errorf(
+			"unsupported execution mode: %q", *mode,
+		)
+	}
+
+	// ==================================================
+	// COMMON: Context and cancellation
+	// ==================================================
+
+	ctx, cancel := signal.NotifyContext(
+		context.Background(),
+		os.Interrupt,
+	)
+
+	defer cancel()
+
+	// ==================================================
+	// COMMON: JSON response encoder
+	// ==================================================
+
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+
+	// ==================================================
+	// DAY 3: Execute currency conversion
+	// ==================================================
+
+	if *mode == "currency" {
+
+		// Reject weather arguments in currency mode.
+
+		if provided["city"] ||
+			provided["country"] ||
+			provided["lat"] ||
+			provided["lon"] ||
+			provided["location-id"] {
+
+			return errors.New(
+				"weather arguments cannot be used in currency mode",
+			)
+		}
+
+		// Initialize the currency API client.
+
+		currencyClient := clients.NewCurrencyClient()
+
+		// Retrieve the exchange rate and convert the amount.
+
+		result, err := currencyClient.Convert(
+			ctx,
+			*from,
+			*to,
+			*amount,
+		)
+
+		if err != nil {
+			return err
+		}
+
+		// Return the currency result as JSON.
+		// Execution ends here in currency mode.
+
+		return encoder.Encode(result)
+	}
+
+	// ==================================================
+	// DAY 1 & DAY 2: Validate weather arguments
+	// ==================================================
+
+	// Reject currency arguments in weather mode.
+
+	if provided["from"] ||
+		provided["to"] ||
+		provided["amount"] {
+
+		return errors.New(
+			"currency arguments require -mode=currency",
+		)
+	}
+
+	// City and coordinates are mutually exclusive.
 
 	if provided["city"] &&
 		(provided["lat"] || provided["lon"]) {
@@ -59,6 +184,8 @@ func run() error {
 		)
 	}
 
+	// Country and location ID require a city.
+
 	if !provided["city"] &&
 		(provided["country"] || provided["location-id"]) {
 
@@ -67,25 +194,21 @@ func run() error {
 		)
 	}
 
+	// Validate location selection.
+
 	if provided["location-id"] && *locationID <= 0 {
 		return errors.New(
 			"location-id must be positive",
 		)
 	}
 
-	ctx, cancel := signal.NotifyContext(
-		context.Background(),
-		os.Interrupt,
-	)
-
-	defer cancel()
+	// Initialize the weather API client.
 
 	weatherClient := clients.NewWeatherClient()
 
-	encoder := json.NewEncoder(os.Stdout)
-	encoder.SetIndent("", "  ")
-
-	// Preserve Day 1 coordinate based execution.
+	// ==================================================
+	// DAY 1: Weather using latitude and longitude
+	// ==================================================
 
 	if !provided["city"] {
 
@@ -102,7 +225,9 @@ func run() error {
 		return encoder.Encode(weather)
 	}
 
-	// Day 2: Resolve the city dynamically.
+	// ==================================================
+	// DAY 2: Resolve the city dynamically using geocoding
+	// ==================================================
 
 	geocoder := clients.NewGeocodingClient()
 
@@ -122,6 +247,9 @@ func run() error {
 		return err
 	}
 
+	// Select the correct location.
+	// Ambiguous locations require explicit selection.
+
 	location, err := selectLocation(
 		locations,
 		*locationID,
@@ -131,7 +259,9 @@ func run() error {
 		return err
 	}
 
-	// Execute weather API using resolved coordinates.
+	// ==================================================
+	// DAY 2: Retrieve weather using resolved coordinates
+	// ==================================================
 
 	weather, err := weatherClient.GetCurrentWeather(
 		ctx,
@@ -143,16 +273,24 @@ func run() error {
 		return err
 	}
 
+	// Combine location and weather information.
+
 	return encoder.Encode(models.CityWeatherResult{
 		Location: location,
 		Weather:  weather,
 	})
 }
 
+// ==================================================
+// DAY 2: Location selection helper
+// ==================================================
+
 func selectLocation(
 	locations []models.Location,
 	id int64,
 ) (models.Location, error) {
+
+	// Find the explicitly selected location.
 
 	if id != 0 {
 
@@ -164,8 +302,13 @@ func selectLocation(
 		}
 
 	} else if len(locations) == 1 {
+
+		// Automatically select a single matching location.
+
 		return locations[0], nil
 	}
+
+	// Multiple matching locations or invalid location ID.
 
 	var message strings.Builder
 
