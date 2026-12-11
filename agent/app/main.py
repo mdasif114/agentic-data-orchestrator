@@ -1,46 +1,54 @@
 from time import perf_counter
 
 from app.config import settings
-from app.llm.client import create_client, generate_response
+from app.llm.client import create_client, create_chat, generate_response
 
 
 def main() -> None:
     print("Agentic Data Orchestrator")
     print(f"Gemini model: {settings.gemini_model}")
-    print("Type 'exit' to quit.")
+    print("Commands: exit, reset, history")
 
     try:
         with create_client() as client:
+            chat = create_chat(client)
+
             while True:
                 prompt = input("\nYou: ").strip()
+
+                if not prompt:
+                    continue
 
                 if prompt.lower() == "exit":
                     break
 
-                if not prompt:
+                if prompt.lower() == "reset":
+                    chat = create_chat(client)
+                    print("Conversation reset.")
+                    continue
+
+                if prompt.lower() == "history":
+                    for message in chat.get_history():
+                        for part in message.parts or []:
+                            if part.text:
+                                print(f"{message.role}: {part.text}")
                     continue
 
                 start = perf_counter()
 
                 try:
                     print("Processing...", flush=True)
-
-                    response = generate_response(client, prompt)
-
+                    response = generate_response(chat, prompt)
                     print(f"\nAgent: {response}")
 
                 except Exception as error:
-                    print(f"\n{type(error).__name__}: {error}")
+                    print(f"{type(error).__name__}: {error}")
 
                 finally:
-                    elapsed = perf_counter() - start
-                    print(f"Response time: {elapsed:.2f}s")
+                    print(f"Response time: {perf_counter() - start:.2f}s")
 
     except (KeyboardInterrupt, EOFError):
         pass
-
-    except Exception as error:
-        print(f"Application error: {error}")
 
     print("\nAgent stopped.")
 

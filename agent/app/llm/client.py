@@ -1,5 +1,6 @@
 from google import genai
 from google.genai import types
+from google.genai.chats import Chat
 
 # from openai import OpenAI
 
@@ -7,6 +8,8 @@ from app.config import settings
 
 
 def create_client() -> genai.Client:
+    """Create and configure the Gemini API client."""
+
     api_key = settings.gemini_api_key
 
     if not api_key or not api_key.get_secret_value().strip():
@@ -21,37 +24,85 @@ def create_client() -> genai.Client:
     )
 
 
-# * Generates a response from the Gemini model using the provided client and prompt.
-# * contents=prompt, it means every request contains only the latest prompt,
-# * and the model does not have any memory of previous prompts.
-# * This is a stateless approach, where each request is treated independently.
-# * @param client The Gemini client.
-# * @param prompt The user's prompt.
-# * @return The generated response.
-def generate_response(client: genai.Client, prompt: str) -> str:
-    response = client.models.generate_content(
+def create_chat(client: genai.Client) -> Chat:
+    """Create a chat session that maintains conversation history."""
+
+    return client.chats.create(
         model=settings.gemini_model,
-        contents=prompt,
         config=types.GenerateContentConfig(
+            system_instruction=(
+                "You are an intelligent data assistant. "
+                "Understand the user's intent before responding. "
+                "Be concise, accurate, and helpful. "
+                "Ask for missing information required to fulfil a request. "
+                "Use conversation history to understand follow-up questions. "
+                "Do not ask for information already provided by the user. "
+                "For weather requests, ask for the city if the location "
+                "is missing from the conversation. "
+                "Never assume the user's location. "
+                "Never invent real-time information. "
+                "Be transparent when live data is unavailable."
+            ),
+            # Reduce reasoning effort to improve response latency.
             thinking_config=types.ThinkingConfig(thinking_level="MINIMAL"),
         ),
     )
 
-    usage = response.usage_metadata
-    if usage:
-        print(f"Input tokens: {usage.prompt_token_count}")
-        print(f"Thinking tokens: {usage.thoughts_token_count}")
-        print(f"Output tokens: {usage.candidates_token_count}")
+
+def generate_response(chat: Chat, prompt: str) -> str:
+    """Generate a response using the existing conversation context.
+
+    Args:
+        chat: The Gemini chat session containing conversation history.
+        prompt: The user's input message.
+
+    Returns:
+        The generated text response.
+
+    Raises:
+        RuntimeError: If Gemini returns an empty text response.
+    """
+
+    # Stateful generation: the chat session maintains conversation
+    # history and includes previous messages in subsequent requests.
+    response = chat.send_message(prompt)
+
+    # Stateless generation (reference implementation):
+    # Each request contains only the latest prompt, without any
+    # conversation history.
+    #
+    # This approach requires a genai.Client instead of a Chat object.
+    #
+    # response = client.models.generate_content(
+    #     model=settings.gemini_model,
+    #     contents=prompt,
+    #     config=types.GenerateContentConfig(
+    #         thinking_config=types.ThinkingConfig(
+    #             thinking_level="MINIMAL"
+    #         ),
+    #     ),
+    # )
 
     if not response.text:
         raise RuntimeError("Gemini returned an empty response")
 
+    # Display token consumption for performance and cost monitoring.
+    usage = response.usage_metadata
+
+    if usage:
+        print(f"Input tokens: {usage.prompt_token_count}")
+        print(f"Thinking tokens: {usage.thoughts_token_count or 0}")
+        print(f"Output tokens: {usage.candidates_token_count}")
+
     return response.text
 
 
-# OpenAI implementation
+# OpenAI reference implementation (stateless).
+# Retained as an alternative LLM provider for future integration.
 #
 # def create_client() -> OpenAI:
+#     """Create and configure the OpenAI API client."""
+#
 #     return OpenAI(
 #         api_key=settings.openai_api_key.get_secret_value(),
 #         timeout=15.0,
@@ -60,8 +111,11 @@ def generate_response(client: genai.Client, prompt: str) -> str:
 #
 #
 # def generate_response(client: OpenAI, prompt: str) -> str:
+#     """Generate a response without conversation history."""
+#
 #     response = client.responses.create(
 #         model=settings.openai_model,
 #         input=prompt,
 #     )
+#
 #     return response.output_text

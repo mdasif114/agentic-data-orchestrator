@@ -1,0 +1,31 @@
+@startuml
+ title Agentic Data Orchestrator — Weather Tool Calling (Planned)
+
+actor User as U
+participant "Python Agent" as P
+participant "Gemini LLM" as G
+participant "Go Backend" as B
+participant "External Weather API" as W
+
+autonumber
+
+U -> P: How is the weather today?
+P -> G: User request + conversation history
+G --> P: Which city would you like the weather for?
+P --> U: Ask for city
+
+U -> P: Dublin
+P -> G: Dublin + conversation history
+G --> P: Function call: get_weather(city="Dublin")
+
+P -> P: Validate tool name and arguments
+P -> B: HTTP request for Dublin weather
+B -> W: Retrieve current weather
+W --> B: Weather data
+B --> P: Validated JSON response
+
+P -> G: Function response containing weather data
+G --> P: Natural language weather summary
+P --> U: Weather in Dublin
+
+@enduml
