@@ -1,0 +1,25 @@
+flowchart TD
+    A([User request]) --> B[Load conversation context]
+    B --> C[Ask Gemini to evaluate request]
+    C --> D{Missing required information?}
+    D -->|Yes| E[Ask clarification question]
+    E --> F[Receive user reply]
+    F --> B
+    D -->|No| G{Tool required?}
+    G -->|No| H[Return final response]
+    G -->|Yes| I{Tool call budget remaining?}
+    I -->|No| J[Return execution limit error]
+    I -->|Yes| K[Validate tool name and arguments]
+    K --> L{Valid?}
+    L -->|No| M[Create structured validation error]
+    L -->|Yes| N[Execute tool via Go API]
+    N --> O{Execution successful?}
+    O -->|Yes| P[Collect tool result]
+    O -->|No| Q[Create structured tool error]
+    M --> R[Record tool outcome in context]
+    P --> R
+    Q --> R
+    R --> S[Increment tool call counter]
+    S --> C
+    H --> T([End turn])
+    J --> T

@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant P as Python Agent
+    participant G as Gemini
+    participant B as Go Backend
+    participant W as Weather API
+
+    U->>P: How is the weather today?
+    P->>G: User request and conversation history
+    G-->>P: Which city?
+    P-->>U: Which city?
+
+    U->>P: Dublin
+    P->>G: Dublin + conversation history
+    G-->>P: get_weather(city="Dublin")
+    P->>P: Validate tool name and arguments
+    P->>B: HTTP weather request
+    B->>W: Fetch current weather
+    W-->>B: Live weather data
+    B-->>P: JSON response
+    P->>G: Tool result and conversation context
+    G-->>P: Weather summary
+    P-->>U: Weather in Dublin

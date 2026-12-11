@@ -1,0 +1,39 @@
+flowchart LR
+    U([User])
+    CLI[Python CLI]
+    UI[React + TypeScript frontend<br/>Planned]
+
+    subgraph Agent[Python Agent]
+        ORCH[Agent orchestrator]
+        MEM[Conversation history]
+        TOOLS[Tool registry and execution]
+        ORCH <--> MEM
+        ORCH <--> TOOLS
+    end
+
+    LLM[Google Gemini API]
+
+    subgraph Backend[Go Backend]
+        API[HTTP API]
+        SERVICE[Weather service]
+        CLIENT[External API client]
+        API <--> SERVICE
+        SERVICE <--> CLIENT
+    end
+
+    WEATHER[External weather API]
+
+    U <--> CLI
+    CLI <--> ORCH
+    U -.-> UI
+    UI -.-> ORCH
+    ORCH <-->|Prompts and responses| LLM
+    TOOLS <-->|HTTP and JSON| API
+    CLIENT <-->|Weather requests| WEATHER
+
+    classDef implemented fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    classDef planned fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-dasharray: 5 3
+    classDef external fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
+    class CLI,MEM,API,SERVICE,CLIENT implemented
+    class UI,ORCH,TOOLS planned
+    class LLM,WEATHER external

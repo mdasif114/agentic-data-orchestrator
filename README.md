@@ -67,47 +67,22 @@ An OpenAI implementation is retained in comments for learning purposes. Gemini i
 
 The LLM does not execute Go functions directly. It requests a named tool with arguments; Python validates and executes the request and returns the result to the LLM.
 
-## Agent workflow — PlantUML sequence diagram
+### Agent workflow — sequence diagrams
 
 The following diagram shows the planned weather workflow, including clarification when the city is missing and the subsequent function call.
 
-<!-- PlantUML source: also available as weather-agent-sequence.puml if copied alongside this README. -->
+### System Architecture
 
-```plantuml
-@startuml
- title Agentic Data Orchestrator — Weather Tool Calling (Planned)
+[View System Architecture](docs/diagrams/architecture.mmd)
 
-actor User as U
-participant "Python Agent" as P
-participant "Gemini LLM" as G
-participant "Go Backend" as B
-participant "External Weather API" as W
+### Agent Workflow
 
-autonumber
+[View Agent Workflow](docs/diagrams/agent-workflow.mmd)
 
-U -> P: How is the weather today?
-P -> G: User request + conversation history
-G --> P: Which city would you like the weather for?
-P --> U: Ask for city
+### Weather API Sequence Diagram
 
-U -> P: Dublin
-P -> G: Dublin + conversation history
-G --> P: Function call: get_weather(city="Dublin")
+[View Weather Sequence Diagram](docs/diagrams/weather-sequence.mmd)
 
-P -> P: Validate tool name and arguments
-P -> B: HTTP request for Dublin weather
-B -> W: Retrieve current weather
-W --> B: Weather data
-B --> P: Validated JSON response
-
-P -> G: Function response containing weather data
-G --> P: Natural language weather summary
-P --> U: Weather in Dublin
-
-@enduml
-```
-
-To preview the diagram, save the PlantUML source as `weather-agent-sequence.puml` and open it in a PlantUML-compatible viewer or IDE plugin. A separate `.puml` file is provided with this README.
 
 ## Current agent behaviour
 
