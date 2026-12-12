@@ -1,0 +1,16 @@
+flowchart TD
+    APP["Application shell and routing"] --> CHAT["Chat"]
+    APP --> EXP["Execution Explorer"]
+    APP --> ARCH["Architecture"]
+    APP --> LOGS["System Logs"]
+    APP --> DASH["Dashboard"]
+    CHAT --> SHARED["Shared contracts, UI, theme"]
+    EXP --> SHARED
+    ARCH --> SHARED
+    LOGS --> SHARED
+    DASH --> SHARED
+    APP --> DEMO["Local demo adapter"]
+    DEMO -. "Replaced in interactive chat milestone" .-> API["FastAPI REST adapter"]
+    API --> AGENT["Python agent"]
+    AGENT --> GO["Go backend"]
+    AGENT --> GEMINI["Gemini"]

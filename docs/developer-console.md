@@ -1,6 +1,6 @@
 # Agentic AI Developer Console
 
-Status: agreed direction. REST API implementation pending local acceptance checks; see [REST API guide](agent-rest-api.md). No React frontend, Compose configuration or distributed observability store exists yet.
+Status: REST API merged, acceptance still unverified; see [REST API guide](agent-rest-api.md). Demo-only modular React foundation implemented pending local acceptance; see [frontend guide](../frontend/README.md). No Compose configuration or distributed observability store exists yet.
 
 ## Goal
 
@@ -42,9 +42,9 @@ Each user message has Flow and Logs actions linked to its own trace, including f
 
 [Current architecture](diagrams/architecture.mmd) · [Target architecture](diagrams/target-architecture.mmd) · [Current workflow](diagrams/agent-workflow.mmd) · [Planned browser sequence](diagrams/rest-api-sequence.mmd)
 
-## Next milestone: Agent REST API, Structured Responses and Trace Context
+## Previous milestone: Agent REST API, Structured Responses and Trace Context
 
-This is the current implementation milestone, not an accepted feature until all checks below pass. See [implementation and verification](agent-rest-api.md).
+This is a merged implementation, not an accepted feature until all checks below pass. See [implementation and verification](agent-rest-api.md).
 
 ### Scope
 
@@ -107,11 +107,15 @@ Token totals are aggregated over reported model responses; use null or an explic
 * API tests mock provider calls, cover failure, invalid input, session isolation and deletion.
 * Run `uv run python -m pytest -v`, `uv run ruff check .`, `uv run ruff format --check .` from agent/ and `go test ./...` from backend/. Report actual outcomes.
 
-## Later milestones
+## Current frontend foundation and later milestones
+
+The React frontend is a modular monolith with one build and five independent features. App owns route composition and the demo workspace; shared code owns generic components and API-shaped contracts. Features cannot depend directly on one another. Each feature owns its styles. See [module diagram](diagrams/frontend-modules.mmd) and [frontend acceptance checklist](../frontend/README.md).
+
+The first release is intentionally demo-only and has no real REST client, no distributed logs and no live execution graph. React Flow and Recharts are deferred until their data and interaction requirements are available. The project owner authorised UI foundation work independently of the unverified API gate; both milestones must pass their respective checks before live integration.
 
 | Order | Milestone | Outcome |
 | --- | --- | --- |
-| 2 | React UI foundation | Theme, routes and chat layout |
+| 2 | React UI foundation (current) | Theme, routes, demo chat and inspector; verification pending |
 | 3 | Interactive chat | Real REST calls, history, errors and trace links |
 | 4 | Docker Compose | Single command startup, health checks and local networking |
 | 5 | Structured observability | Python logging, Go slog, W3C Trace Context and OpenTelemetry |
@@ -141,6 +145,6 @@ Use scoped access, bounded retention, pagination, sanitisation and trace export.
 
 ## Handoff
 
-In a new chat, ask: **Start the next milestone: Agent REST API, Structured Responses and Trace Context. Check the latest repository and follow docs/developer-console.md.**
+In a new chat, ask: **Verify the REST API and modular React UI foundation, then start interactive chat integration. Check the latest repository and follow docs/developer-console.md and frontend/README.md.**
 
-Do not start React, Docker or advanced frameworks until the API milestone acceptance criteria have been verified.
+Do not start live API integration, Docker or advanced frameworks until the backend and demo UI acceptance criteria have been verified.

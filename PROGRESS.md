@@ -139,10 +139,10 @@ Status: Implemented
 
 ## Next milestones
 
-Status: REST API implementation pending local acceptance checks. No UI implementation has started.
+Status: REST API merged (0f7c8a8) with dependency lock refresh and local acceptance still unverified. At the project owner's request, the demo-only React UI foundation is being implemented independently; this does not certify the REST API.
 
-1. **Agent REST API, Structured Responses and Trace Context (current).** Shared turn execution, typed metrics, FastAPI routes, isolated sessions and trace IDs are implemented in the proposed change. See [REST API verification](docs/agent-rest-api.md); mark complete only after the full local checks pass.
-2. React UI foundation: Sage & Calm Minimalism, reusable layout, chat and navigation.
+1. **Agent REST API, Structured Responses and Trace Context.** Merged; full acceptance and dependency lock refresh unverified. See [REST API verification](docs/agent-rest-api.md).
+2. **React UI foundation (current).** Five independent feature modules, shared theme/contracts, responsive navigation, four demo scenarios, trace-linked views, component/unit tests and import boundary guard. npm install, lockfile, typecheck, tests, build and manual browser verification are pending. See [frontend guide](frontend/README.md).
 3. Interactive chat: real API integration, history, errors and per-message execution links.
 4. Docker Compose: frontend, agent, Go backend, health checks and configurable bind addresses.
 5. Structured observability: Python logging, Go slog, W3C trace context, OpenTelemetry spans and bounded local storage.
@@ -150,4 +150,4 @@ Status: REST API implementation pending local acceptance checks. No UI implement
 7. Live events via SSE and dashboard metrics.
 8. MCP, LangGraph, RAG, human approval and evaluations when justified.
 
-See [developer console design](docs/developer-console.md) for scope, acceptance criteria and planned contracts. The next milestone is intentionally API-first; keep the CLI working and do not implement later milestones prematurely.
+See [developer console design](docs/developer-console.md) for scope, acceptance criteria and planned contracts. Do not implement real chat integration or Docker until the API and frontend acceptance checks have passed. Keep the existing CLI working.

@@ -2,7 +2,7 @@
 
 A practical agentic AI application that interprets natural language requests, selects approved tools, calls deterministic data services and generates grounded responses.
 
-The project combines a Go backend with a Python Gemini agent accessible through the terminal and a local FastAPI service. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console is planned, using the Sage & Calm Minimalism theme.
+The project combines a Go backend with a Python Gemini agent accessible through the terminal and a local FastAPI service. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console foundation uses the Sage & Calm Minimalism theme with explicitly labelled demo data. Live API integration remains planned.
 
 ## Implemented functionality
 
@@ -46,7 +46,7 @@ The weather and currency flows are now integrated: Gemini calls approved Python 
 | Package management | uv | Python environments and reproducible dependencies |
 | Testing | pytest, Go testing | Unit and integration tests |
 | Code quality | Ruff | Python linting and formatting |
-| Frontend | React, TypeScript (planned) | Conversational user interface |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS | Modular demo console; live REST integration planned |
 | Workflow framework | LangGraph (future) | Explicit state and orchestration when justified |
 
 An OpenAI implementation is retained in comments for learning purposes. Gemini is the active provider. Switching providers in the future will require updating the implementation, not just changing the model name.
@@ -55,7 +55,7 @@ An OpenAI implementation is retained in comments for learning purposes. Gemini i
 
 ```text
                       ┌────────────────────────┐
-                      │ React / TypeScript UI  │  Planned
+                      │ React / TypeScript UI  │  Demo foundation
                       └───────────┬────────────┘
                                   │
 ┌───────────────┐                 ▼
@@ -69,7 +69,7 @@ An OpenAI implementation is retained in comments for learning purposes. Gemini i
                            External APIs
 ```
 
-The current CLI remains supported. The planned browser calls a FastAPI service, not the Gemini API or Go API directly. See [target architecture](docs/diagrams/target-architecture.mmd) and [REST API sequence](docs/diagrams/rest-api-sequence.mmd).
+The current CLI remains supported. The browser foundation currently replays demo records only. Its future REST adapter will call FastAPI, not the Gemini API or Go API directly. See [target architecture](docs/diagrams/target-architecture.mmd) and [REST API sequence](docs/diagrams/rest-api-sequence.mmd).
 
 ### Separation of responsibilities
 
@@ -77,7 +77,7 @@ The current CLI remains supported. The planned browser calls a FastAPI service, 
 - Python owns conversation state, tool dispatch, argument validation and backend HTTP calls.
 - Go owns external API integrations and deterministic data processing.
 - External services provide authoritative data such as current weather.
-- React will provide a browser-based interface once the agent exposes an HTTP API.
+- React provides a modular demo interface; live FastAPI calls are the next milestone.
 
 The LLM does not execute Go functions directly. It requests a named tool with arguments; Python validates and executes the request and returns the result to the LLM.
 
@@ -145,7 +145,7 @@ agentic-data-orchestrator/
 │   ├── .env                  # Local only; never commit
 │   ├── pyproject.toml
 │   └── uv.lock
-├── frontend/                 # Planned React application
+├── frontend/                 # Modular React developer console
 ├── .gitignore
 └── README.md
 ```
@@ -308,7 +308,7 @@ These measurements were taken using different prompts and are not a controlled b
 | Native function calling and Go integration | Implemented |
 | Runtime tool validation and bounded agent loop | Implemented |
 | Agent REST API, structured responses and trace context | Implementation pending acceptance |
-| React Sage & Calm chat console | Planned |
+| React Sage & Calm chat console | UI foundation pending acceptance; REST integration planned |
 | Docker Compose local startup | Planned |
 | Structured logs, distributed tracing and execution explorer | Planned |
 | Live execution events and dashboard | Planned |
@@ -316,7 +316,7 @@ These measurements were taken using different prompts and are not a controlled b
 
 ## Next milestone and developer console
 
-**Current milestone: Agent REST API, Structured Responses and Trace Context.** API implementation is awaiting local acceptance tests. No frontend, Docker Compose file or distributed tracing collector is implemented. See [REST API implementation and verification](docs/agent-rest-api.md).
+**Current implementation milestone: Modular React UI Foundation.** The REST API is merged but its local acceptance and dependency lock refresh remain unverified. The frontend foundation uses demo data only. See [frontend setup and acceptance](frontend/README.md), [module boundaries](docs/diagrams/frontend-modules.mmd) and [REST API verification](docs/agent-rest-api.md). Docker Compose and distributed tracing remain planned.
 
 * [Developer console design, roadmap and API contracts](docs/developer-console.md)
 * [Current agent workflow](docs/diagrams/agent-workflow.mmd)
