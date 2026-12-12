@@ -1,31 +1,43 @@
 @startuml
- title Agentic Data Orchestrator — Weather Tool Calling (Planned)
-
+title Agentic Data Orchestrator — Current Weather Tool Calling
 actor User as U
-participant "Python Agent" as P
-participant "Gemini LLM" as G
-participant "Go Backend" as B
-participant "External Weather API" as W
-
+participant "Python CLI / Agent" as P
+participant "Gemini" as G
+participant "Weather tool" as T
+participant "Go API" as B
+participant "Open-Meteo geocoding" as L
+participant "Open-Meteo weather" as W
 autonumber
-
 U -> P: How is the weather today?
-P -> G: User request + conversation history
-G --> P: Which city would you like the weather for?
+P -> G: Prompt and conversation history
+G --> P: Which city?
 P --> U: Ask for city
-
-U -> P: Dublin
-P -> G: Dublin + conversation history
-G --> P: Function call: get_weather(city="Dublin")
-
-P -> P: Validate tool name and arguments
-P -> B: HTTP request for Dublin weather
-B -> W: Retrieve current weather
-W --> B: Weather data
-B --> P: Validated JSON response
-
-P -> G: Function response containing weather data
-G --> P: Natural language weather summary
-P --> U: Weather in Dublin
-
+U -> P: Dublin, Ireland
+P -> G: Reply and conversation history
+G --> P: get_current_weather(city=Dublin, country=IE)
+P -> T: Consume budget and validate arguments
+T -> B: GET /api/v1/locations
+B -> L: Search locations
+L --> B: Location candidates
+B --> T: Validated JSON
+alt One match or valid explicit selection
+  T -> B: GET /api/v1/weather?lat=...&lon=...
+  B -> W: Retrieve current weather
+  W --> B: Weather data
+  B --> T: Validated JSON
+  T --> P: Structured location and weather
+  P -> G: Function response
+  G --> P: Grounded summary
+  P --> U: Final response
+else Ambiguous location
+  T --> P: LOCATION_SELECTION_REQUIRED
+  P -> G: Candidates
+  G --> P: Request explicit selection
+  P --> U: Clarification
+else Invalid selection or upstream failure
+  T --> P: Structured error
+  P -> G: Function response
+  G --> P: Failure explanation or clarification
+  P --> U: Final response
+end
 @enduml

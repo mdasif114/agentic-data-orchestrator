@@ -1,0 +1,48 @@
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant R as React console (planned)
+    participant A as FastAPI (planned)
+    participant S as Session store (planned)
+    participant P as Python agent
+    participant G as Gemini
+    participant B as Go API
+    participant E as External data provider
+    participant O as Trace store (planned)
+    U->>R: Submit question
+    R->>A: POST /api/chat (session_id, message)
+    A->>S: Resolve or create session, lock turn
+    A->>P: Run turn with message and trace context
+    P->>G: Prompt and context
+    loop While model requests tools within budget
+        G-->>P: Function request
+        P->>P: Enforce budget and validate arguments
+        opt Valid tool requiring backend
+            P->>B: HTTP request with traceparent
+            B->>E: Provider request
+            E-->>B: Data or error
+            B-->>P: Structured response
+            B-->>O: Correlated span and logs (later instrumentation)
+        end
+        P->>G: Function response(s)
+    end
+    G-->>P: Final response
+    alt Successful turn
+        P-->>A: Typed response and metrics
+        A->>S: Commit turn and release lock
+        A-->>R: Response with session, message and trace IDs
+    else Failed turn
+        P-->>A: Error
+        A->>S: Restore snapshot and release lock
+        A-->>R: Sanitised structured error with trace ID
+    end
+    A-->>O: Store trace summary; detailed spans in later milestone
+    R-->>U: Display result or error
+    opt Inspect recorded request (later explorer)
+        U->>R: Click Flow or Logs beside message
+        R->>A: GET /api/traces/{trace_id}
+        A->>O: Retrieve authorised trace
+        O-->>A: Spans and events
+        A-->>R: Sanitised trace data
+        R-->>U: Actual architecture path and timeline
+    end

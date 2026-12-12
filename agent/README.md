@@ -49,11 +49,16 @@ Terminal user
    session, preserving conversation history. It requests minimal thinking and
    prints token usage metadata when supplied.
 4. Registered functions `get_current_weather` and `convert_currency` are
-   available to Gemini. Automatic function calling is bounded at three remote
-   calls.
+   available to Gemini. SDK automatic function calling is disabled. Python manually executes up to
+   three accepted tool invocations per turn, including invalid or failed calls.
+   The registry binds arguments before execution. If a batch exceeds the
+   remaining budget, the entire batch is rejected; subsequent model calls have
+   tools disabled.
 5. The tools validate inputs and responses, call the Go API and return
    structured success or error dictionaries.
-6. The agent prints the returned text and waits for another prompt.
+6. The agent prints aggregated model calls, tool calls and token usage, returns
+   final text to the CLI, and reports total latency. On failure the CLI restores
+   the curated history from before the turn.
 
 Conversation memory lasts only for the process. It is reset with `reset` or
 discarded when the process exits.
@@ -124,9 +129,9 @@ with `code` and `message` fields. The backend currently obtains weather and
 geocoding data from Open-Meteo and exchange-rate data from Frankfurter; those
 clients do not require provider API keys in the current implementation.
 
-## Adding a frontend
+## Next milestone: Agent REST API and frontend
 
-There is no frontend in this repository yet. When adding one, keep the Gemini
+There is no FastAPI service or frontend in this repository yet. The agreed next milestone is Agent REST API, Structured Responses and Trace Context. See the [developer console design](../docs/developer-console.md). When adding the browser console, keep the Gemini
 key on the server:
 
 ```text
@@ -154,8 +159,7 @@ To implement that design:
    request/response schema for messages and return structured errors. The
    browser should call this service rather than Gemini directly.
 2. Move the current prompt handling into a service function so both the CLI
-   and HTTP route can use it. Add conversation identifiers and explicit session
-   storage if conversations need to survive beyond process memory.
+   and HTTP route can use it. Add isolated in-memory sessions, per-session concurrency control and trace identifiers. Persisting sessions is a later milestone.
 3. Reuse the registered Gemini tools and keep argument validation in Python.
    Do not treat arbitrary model output as executable code.
 4. Reuse `settings.backend_base_url` and the existing weather/currency tool
@@ -163,7 +167,7 @@ To implement that design:
 5. Send the tool result back to Gemini as a tool result, then return the
    model's final response to the browser. Do not expose the Gemini key or
    internal provider credentials to the browser.
-6. Add tests for the HTTP route, tool argument validation, backend client
+6. Return typed execution metrics instead of printing from core execution; preserve CLI output via its adapter. Add tests for the HTTP route, tool argument validation, backend client
    success/error/timeout handling, and multi-turn behavior if implemented.
    Configure CORS and authentication appropriate to the deployment before
    exposing the service publicly.

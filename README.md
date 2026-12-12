@@ -2,7 +2,7 @@
 
 A practical agentic AI application that interprets natural language requests, selects approved tools, calls deterministic data services and generates grounded responses.
 
-The project combines a Go backend with a Python terminal agent powered by Google Gemini. The agent has conversation memory and registered weather and currency tools. A browser frontend is planned.
+The project combines a Go backend with a Python terminal agent powered by Google Gemini. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console is planned, using the Sage & Calm Minimalism theme.
 
 ## Implemented functionality
 
@@ -11,7 +11,7 @@ The project combines a Go backend with a Python terminal agent powered by Google
 - Frankfurter exchange-rate client.
 - Gemini chat session with in-process conversation history.
 - Registered Gemini function tools for weather and currency operations.
-- Automatic tool execution with a maximum of three remote calls per response.
+- Manual, allowlisted tool execution with a maximum of three accepted tool invocations per user turn.
 - Location ambiguity handling and explicit location selection.
 - Argument and response validation in the Python tools.
 - Structured backend errors, HTTP timeouts and connection error handling.
@@ -69,6 +69,8 @@ An OpenAI implementation is retained in comments for learning purposes. Gemini i
                            External APIs
 ```
 
+The current CLI remains supported. The planned browser calls a FastAPI service, not the Gemini API or Go API directly. See [target architecture](docs/diagrams/target-architecture.mmd) and [REST API sequence](docs/diagrams/rest-api-sequence.mmd).
+
 ### Separation of responsibilities
 
 - Gemini interprets requests, asks for missing information and selects registered tools.
@@ -102,7 +104,7 @@ The LLM does not execute Go functions directly. It requests a named tool with ar
 - System instructions guide concise responses, clarification and avoidance of fabricated live data.
 - Configurable model and credentials via environment variables.
 - Registered `get_current_weather` and `convert_currency` tools.
-- Automatic Gemini function calling with a limit of three remote calls.
+- Manual Gemini function calling: SDK automatic execution disabled; Python enforces a three-invocation budget per turn, including invalid or failed invocations.
 - Weather city-to-location resolution and clarification for ambiguous locations.
 - Currency conversion through the Go `/api/v1/currency` route.
 - HTTP timeout of 15 seconds and one request attempt in the current debugging configuration.
@@ -245,7 +247,7 @@ To apply formatting:
 uv run ruff format .
 ```
 
-The Go suite and Python suite pass locally. Unit tests mock provider and backend HTTP dependencies where appropriate.
+Previous local verification is recorded in PROGRESS.md; rerun both suites after pulling changes. Unit tests mock provider and backend HTTP dependencies where appropriate.
 
 ## Configuration and security
 
@@ -305,9 +307,26 @@ These measurements were taken using different prompts and are not a controlled b
 | Currency conversion integration | Implemented |
 | Native function calling and Go integration | Implemented |
 | Runtime tool validation and bounded agent loop | Implemented |
-| React interface and agent HTTP API | Planned |
-| Tracing, evaluations and failure recovery | Planned |
-| MCP and LangGraph | Future learning milestones |
+| Agent REST API, structured responses and trace context | Next |
+| React Sage & Calm chat console | Planned |
+| Docker Compose local startup | Planned |
+| Structured logs, distributed tracing and execution explorer | Planned |
+| Live execution events and dashboard | Planned |
+| MCP, LangGraph, RAG and evaluations | Future learning milestones |
+
+## Next milestone and developer console
+
+**Next: Agent REST API, Structured Responses and Trace Context.** No frontend, FastAPI service, Docker Compose file or distributed tracing collector is implemented at this baseline.
+
+* [Developer console design, roadmap and API contracts](docs/developer-console.md)
+* [Current agent workflow](docs/diagrams/agent-workflow.mmd)
+* [Target system architecture](docs/diagrams/target-architecture.mmd)
+* [Planned browser request sequence](docs/diagrams/rest-api-sequence.mmd)
+* [Progress and previous verification](PROGRESS.md)
+
+The console will include Chat, Execution Explorer, Architecture, System Logs and Dashboard. Each user turn will link to its own recorded trace and logs. Architecture views must reflect actual executed operations, including skipped tools, clarification, errors and repeated model calls. The initial local release will keep sessions in memory and use a single agent process.
+
+Docker Compose will eventually start React, Python and Go together with `docker compose up --build -d`. This is a target command, not a working command yet. The Go server currently binds to loopback; container networking requires a configurable listen address.
 
 ## Engineering principles
 

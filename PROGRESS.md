@@ -118,7 +118,7 @@ Status: Implemented
 * `reset` and `history` CLI commands
 * Registered `get_current_weather` tool
 * Registered `convert_currency` tool
-* Automatic function calling limited to three remote calls
+* Manual function calling with SDK automatic execution disabled and a three-invocation budget per user turn
 * HTTPX integration with the Go backend
 * City and country argument validation
 * Location ambiguity and explicit location selection
@@ -126,17 +126,28 @@ Status: Implemented
 * Structured tool success and error responses
 * Backend timeout, connection and HTTP error handling
 * CLI latency and token usage reporting
-* Unit tests for configuration, Gemini chat setup and both tools
+* Explicit tool registry, signature binding and structured unknown-tool / invalid-argument errors
+* Reject a whole tool-call batch if it exceeds the remaining budget; force a final tool-disabled model response
+* Aggregate model calls, tool calls and token usage across model responses
+* Restore the curated chat history after an incomplete CLI turn
+* Unit tests for configuration, Gemini chat setup, tool registry and both tools
 
 ### Verification
 
-* Python tests pass with `uv run python -m pytest -q`: 30 passed.
+* Previously recorded local result: `uv run python -m pytest -q`: 30 passed. This documentation update does not rerun tests; verify the current checkout before the next milestone.
 * Ruff and pytest commands are documented in `agent/README.md`.
 
 ## Next milestones
 
-* React / TypeScript browser frontend
-* Python agent HTTP API
-* Persistent or externally managed conversation history
-* Tracing, evaluations and failure recovery
-* MCP and explicit workflow frameworks such as LangGraph
+Status: Planned; no API or UI implementation has started.
+
+1. **Agent REST API, Structured Responses and Trace Context (next).** Extract reusable turn execution and rollback from the CLI, return typed response metrics, create FastAPI routes, isolate sessions, add trace IDs and tests.
+2. React UI foundation: Sage & Calm Minimalism, reusable layout, chat and navigation.
+3. Interactive chat: real API integration, history, errors and per-message execution links.
+4. Docker Compose: frontend, agent, Go backend, health checks and configurable bind addresses.
+5. Structured observability: Python logging, Go slog, W3C trace context, OpenTelemetry spans and bounded local storage.
+6. Execution Explorer: per-turn logs, dynamic architecture, tool payloads and waterfall.
+7. Live events via SSE and dashboard metrics.
+8. MCP, LangGraph, RAG, human approval and evaluations when justified.
+
+See [developer console design](docs/developer-console.md) for scope, acceptance criteria and planned contracts. The next milestone is intentionally API-first; keep the CLI working and do not implement later milestones prematurely.

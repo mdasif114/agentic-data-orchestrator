@@ -1,0 +1,28 @@
+flowchart LR
+    U([User]) <--> UI
+    subgraph Compose[Docker Compose - planned local environment]
+        UI[React + TypeScript console]
+        API[FastAPI HTTP service]
+        SESS[Isolated in-memory sessions]
+        CORE[Existing Python agent loop]
+        REG[Existing tool registry]
+        GO[Existing Go REST API]
+        OBS[Bounded trace and log store - planned]
+        UI <-->|Chat and inspection API| API
+        API <--> SESS
+        API <--> CORE
+        CORE <--> REG
+        REG <-->|HTTP and trace context| GO
+        API -.-> OBS
+        CORE -.-> OBS
+        GO -.-> OBS
+        OBS -.-> API
+    end
+    CLI[Existing CLI] <--> CORE
+    CORE <--> GEM[Gemini API]
+    GO <--> OM[Open-Meteo]
+    GO <--> FF[Frankfurter]
+    classDef existing fill:#e3ede3,stroke:#355e48,color:#26352d
+    classDef planned fill:#f7f8f3,stroke:#65756a,color:#26352d,stroke-dasharray: 5 3
+    class CORE,REG,GO,CLI existing
+    class UI,API,SESS,OBS planned

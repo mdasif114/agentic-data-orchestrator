@@ -1,24 +1,41 @@
 sequenceDiagram
     autonumber
     actor U as User
-    participant P as Python Agent
+    participant P as Python CLI and agent
     participant G as Gemini
-    participant B as Go Backend
-    participant W as Weather API
-
+    participant T as Weather tool
+    participant B as Go API
+    participant L as Open-Meteo geocoding
+    participant W as Open-Meteo weather
     U->>P: How is the weather today?
-    P->>G: User request and conversation history
+    P->>G: Prompt and chat context
     G-->>P: Which city?
     P-->>U: Which city?
-
-    U->>P: Dublin
-    P->>G: Dublin + conversation history
-    G-->>P: get_weather(city="Dublin")
-    P->>P: Validate tool name and arguments
-    P->>B: HTTP weather request
-    B->>W: Fetch current weather
-    W-->>B: Live weather data
-    B-->>P: JSON response
-    P->>G: Tool result and conversation context
-    G-->>P: Weather summary
-    P-->>U: Weather in Dublin
+    U->>P: Dublin, Ireland
+    P->>G: Reply and chat context
+    G-->>P: get_current_weather(city=Dublin, country=IE)
+    P->>T: Consume budget, validate and execute
+    T->>B: GET /api/v1/locations?city=Dublin&country=IE
+    B->>L: Search locations
+    L-->>B: Candidate locations
+    B-->>T: Validated location JSON
+    alt One match or valid explicitly selected location ID
+        T->>B: GET /api/v1/weather?lat=...&lon=...
+        B->>W: Fetch current weather
+        W-->>B: Weather data
+        B-->>T: Weather JSON
+        T-->>P: Structured location and weather result
+        P->>G: Function response
+        G-->>P: Grounded weather summary
+        P-->>U: Weather summary
+    else Multiple matches without selected ID
+        T-->>P: LOCATION_SELECTION_REQUIRED and candidates
+        P->>G: Function response
+        G-->>P: Ask user to select location
+        P-->>U: Clarification, next turn may retry
+    else Invalid selection, no match or upstream error
+        T-->>P: Structured error
+        P->>G: Function response
+        G-->>P: Explain failure or request correction
+        P-->>U: Final response
+    end

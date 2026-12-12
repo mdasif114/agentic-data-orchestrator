@@ -1,39 +1,33 @@
 flowchart LR
-    U([User])
-    CLI[Python CLI]
-    UI[React + TypeScript frontend<br/>Planned]
-
-    subgraph Agent[Python Agent]
-        ORCH[Agent orchestrator]
-        MEM[Conversation history]
-        TOOLS[Tool registry and execution]
-        ORCH <--> MEM
-        ORCH <--> TOOLS
+    U([User]) <--> CLI[Python CLI]
+    subgraph Agent[Python agent - implemented]
+        CORE[Manual bounded agent loop]
+        MEM[Gemini chat history]
+        REG[Allowlisted tool registry]
+        WT[Weather tool]
+        CT[Currency tool]
+        CORE <--> MEM
+        CORE <--> REG
+        REG <--> WT
+        REG <--> CT
     end
-
-    LLM[Google Gemini API]
-
-    subgraph Backend[Go Backend]
+    CLI <--> CORE
+    CORE <-->|Prompt, function requests and results| LLM[Gemini API]
+    subgraph Backend[Go backend - implemented]
         API[HTTP API]
-        SERVICE[Weather service]
-        CLIENT[External API client]
-        API <--> SERVICE
-        SERVICE <--> CLIENT
+        GEO[Geocoding client]
+        WX[Weather client]
+        FX[Currency client]
+        API <--> GEO
+        API <--> WX
+        API <--> FX
     end
-
-    WEATHER[External weather API]
-
-    U <--> CLI
-    CLI <--> ORCH
-    U -.-> UI
-    UI -.-> ORCH
-    ORCH <-->|Prompts and responses| LLM
-    TOOLS <-->|HTTP and JSON| API
-    CLIENT <-->|Weather requests| WEATHER
-
-    classDef implemented fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    classDef planned fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-dasharray: 5 3
-    classDef external fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
-    class CLI,MEM,API,SERVICE,CLIENT implemented
-    class UI,ORCH,TOOLS planned
-    class LLM,WEATHER external
+    WT <-->|Locations then weather| API
+    CT <-->|Currency| API
+    GEO <--> OM[Open-Meteo geocoding]
+    WX <--> OW[Open-Meteo weather]
+    FX <--> FF[Frankfurter]
+    classDef implemented fill:#e3ede3,stroke:#355e48,color:#26352d
+    classDef external fill:#f7f8f3,stroke:#65756a,color:#26352d
+    class CLI,CORE,MEM,REG,WT,CT,API,GEO,WX,FX implemented
+    class LLM,OM,OW,FF external
