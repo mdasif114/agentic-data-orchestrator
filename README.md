@@ -2,7 +2,7 @@
 
 A practical agentic AI application that interprets natural language requests, selects approved tools, calls deterministic data services and generates grounded responses.
 
-The project combines a Go backend with a Python terminal agent powered by Google Gemini. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console is planned, using the Sage & Calm Minimalism theme.
+The project combines a Go backend with a Python Gemini agent accessible through the terminal and a local FastAPI service. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console is planned, using the Sage & Calm Minimalism theme.
 
 ## Implemented functionality
 
@@ -307,7 +307,7 @@ These measurements were taken using different prompts and are not a controlled b
 | Currency conversion integration | Implemented |
 | Native function calling and Go integration | Implemented |
 | Runtime tool validation and bounded agent loop | Implemented |
-| Agent REST API, structured responses and trace context | Next |
+| Agent REST API, structured responses and trace context | Implementation pending acceptance |
 | React Sage & Calm chat console | Planned |
 | Docker Compose local startup | Planned |
 | Structured logs, distributed tracing and execution explorer | Planned |
@@ -316,7 +316,7 @@ These measurements were taken using different prompts and are not a controlled b
 
 ## Next milestone and developer console
 
-**Next: Agent REST API, Structured Responses and Trace Context.** No frontend, FastAPI service, Docker Compose file or distributed tracing collector is implemented at this baseline.
+**Current milestone: Agent REST API, Structured Responses and Trace Context.** API implementation is awaiting local acceptance tests. No frontend, Docker Compose file or distributed tracing collector is implemented. See [REST API implementation and verification](docs/agent-rest-api.md).
 
 * [Developer console design, roadmap and API contracts](docs/developer-console.md)
 * [Current agent workflow](docs/diagrams/agent-workflow.mmd)

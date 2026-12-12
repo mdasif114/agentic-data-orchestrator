@@ -42,7 +42,10 @@ def test_generate_response():
         text="Hello",
     )
 
-    assert generate_response(chat, "Hello") == "Hello"
+    result = generate_response(chat, "Hello")
+    assert result.message == "Hello"
+    assert result.metadata.input_tokens is None
+    assert result.metadata.tool_calls == 0
 
     chat.send_message.assert_called_once_with("Hello")
 
@@ -144,7 +147,9 @@ def test_single_tool_call(monkeypatch):
         "Weather in Dublin",
     )
 
-    assert result == "The temperature is 10°C."
+    assert result.message == "The temperature is 10°C."
+    assert result.metadata.tool_calls == 1
+    assert result.metadata.model_calls == 2
 
     execute.assert_called_once_with(
         "get_current_weather",
@@ -193,7 +198,7 @@ def test_multiple_tool_calls(monkeypatch):
         generate_response(
             chat,
             "Weather and currency",
-        )
+        ).message
         == "Combined response"
     )
 
@@ -232,7 +237,7 @@ def test_tool_budget_exhausted(monkeypatch):
         generate_response(
             chat,
             "Complex request",
-        )
+        ).message
         == "Final response"
     )
 
@@ -267,7 +272,9 @@ def test_tool_batch_exceeds_budget(monkeypatch):
         "Complex request",
     )
 
-    assert result == "Execution limit reached"
+    assert result.message == "Execution limit reached"
+    assert result.metadata.tool_calls == 0
+    assert all(tool.status == "rejected" for tool in result.metadata.tools)
 
     execute.assert_not_called()
 
@@ -308,7 +315,8 @@ def test_tool_failure(monkeypatch):
         "Weather in Dublin",
     )
 
-    assert result == "Weather service unavailable"
+    assert result.message == "Weather service unavailable"
+    assert result.metadata.tools[0].status == "error"
 
     parts = chat.send_message.call_args.args[0]
 
@@ -360,12 +368,31 @@ def test_aggregated_token_usage(capsys):
         usage=usage,
     )
 
-    generate_response(chat, "Hello")
+    result = generate_response(chat, "Hello")
 
-    output = capsys.readouterr().out
+    assert result.metadata.input_tokens == 100
+    assert result.metadata.thinking_tokens == 10
+    assert result.metadata.output_tokens == 20
+    assert result.metadata.model_calls == 1
+    assert result.metadata.tool_calls == 0
+    assert capsys.readouterr().out == ""
 
-    assert "Input tokens: 100" in output
-    assert "Thinking tokens: 10" in output
-    assert "Output tokens: 20" in output
-    assert "Model calls: 1" in output
-    assert "Tool calls: 0" in output
+
+@pytest.mark.parametrize("missing_usage", [False, True])
+def test_usage_across_model_calls(monkeypatch, missing_usage):
+    chat = Mock()
+    monkeypatch.setattr(
+        "app.llm.client.execute_tool", Mock(return_value={"success": True})
+    )
+    usage = SimpleNamespace(
+        prompt_token_count=100, thoughts_token_count=0, candidates_token_count=20
+    )
+    chat.send_message.side_effect = [
+        make_response(function_calls=[make_call()], usage=usage),
+        make_response(text="Done", usage=None if missing_usage else usage),
+    ]
+    result = generate_response(chat, "Weather")
+    assert result.metadata.input_tokens == (None if missing_usage else 200)
+    assert result.metadata.thinking_tokens == (None if missing_usage else 0)
+    assert result.metadata.output_tokens == (None if missing_usage else 40)
+    assert result.metadata.model_calls == 2

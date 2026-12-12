@@ -1,6 +1,6 @@
 # Agentic AI Developer Console
 
-Status: agreed direction; implementation planned. Baseline: existing Go data API and Python Gemini CLI with manual function calling, conversation history and bounded tool execution. No React frontend, FastAPI service, Compose configuration or distributed observability store exists yet.
+Status: agreed direction. REST API implementation pending local acceptance checks; see [REST API guide](agent-rest-api.md). No React frontend, Compose configuration or distributed observability store exists yet.
 
 ## Goal
 
@@ -44,7 +44,7 @@ Each user message has Flow and Logs actions linked to its own trace, including f
 
 ## Next milestone: Agent REST API, Structured Responses and Trace Context
 
-This is the next implementation task, not a completed feature. Read agent/app/main.py, agent/app/llm/client.py, agent/tools/registry.py, agent/app/config.py and agent/test/ before modifying them.
+This is the current implementation milestone, not an accepted feature until all checks below pass. See [implementation and verification](agent-rest-api.md).
 
 ### Scope
 

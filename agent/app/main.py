@@ -1,10 +1,24 @@
-import logging
 from time import perf_counter
 
 from app.config import settings
 from app.llm.client import create_chat, create_client, generate_response
+from app.turn import Conversation, TurnFailure, TurnMetadata
 
-logger = logging.getLogger(__name__)
+
+def print_metrics(metadata: TurnMetadata) -> None:
+    """Present structured execution metrics to the terminal user."""
+
+    def token_count(value: int | None) -> str:
+        return str(value) if value is not None else "unavailable"
+
+    for tool in metadata.tools:
+        print(f"[Tool] {tool.name}: {tool.status}")
+
+    print(f"Input tokens: {token_count(metadata.input_tokens)}")
+    print(f"Thinking tokens: {token_count(metadata.thinking_tokens)}")
+    print(f"Output tokens: {token_count(metadata.output_tokens)}")
+    print(f"Model calls: {metadata.model_calls}")
+    print(f"Tool calls: {metadata.tool_calls}")
 
 
 def main() -> None:
@@ -14,7 +28,10 @@ def main() -> None:
 
     try:
         with create_client() as client:
-            chat = create_chat(client)
+            conversation = Conversation(
+                lambda history: create_chat(client, history=history),
+                generate_response,
+            )
 
             while True:
                 prompt = input("\nYou: ").strip()
@@ -26,41 +43,26 @@ def main() -> None:
                     break
 
                 if prompt.lower() == "reset":
-                    chat = create_chat(client)
+                    conversation.reset()
                     print("Conversation reset.")
                     continue
 
                 if prompt.lower() == "history":
-                    for message in chat.get_history():
+                    for message in conversation.history():
                         for part in message.parts or []:
                             if part.text and not part.thought:
                                 print(f"{message.role}: {part.text}")
-
                     continue
-
-                # Save the conversation before starting a new turn.
-                previous_history = list(chat.get_history(curated=True))
 
                 start = perf_counter()
 
                 try:
                     print("Processing...", flush=True)
-
-                    response = generate_response(chat, prompt)
-
-                    print(f"\nAgent: {response}")
-
-                except Exception:
-                    logger.exception("Agent request failed")
-
-                    # Restore the conversation after an incomplete turn.
-                    chat = create_chat(
-                        client,
-                        history=previous_history,
-                    )
-
+                    result = conversation.run(prompt)
+                    print_metrics(result.metadata)
+                    print(f"\nAgent: {result.message}")
+                except TurnFailure:
                     print("Agent: Request failed. Please try again.")
-
                 finally:
                     print(f"Response time: {perf_counter() - start:.2f}s")
 

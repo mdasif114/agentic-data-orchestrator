@@ -79,8 +79,6 @@ def convert_currency(
             "Amount must be finite and nonnegative.",
         )
 
-    print(f"[Tool] convert_currency: {amount} {from_currency} to {to_currency}")
-
     try:
         # Initialize the HTTP client.
         with httpx.Client(
