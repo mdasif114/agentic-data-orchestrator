@@ -1,7 +1,10 @@
+import logging
 from time import perf_counter
 
 from app.config import settings
-from app.llm.client import create_client, create_chat, generate_response
+from app.llm.client import create_chat, create_client, generate_response
+
+logger = logging.getLogger(__name__)
 
 
 def main() -> None:
@@ -41,8 +44,8 @@ def main() -> None:
                     response = generate_response(chat, prompt)
                     print(f"\nAgent: {response}")
 
-                except Exception as error:
-                    print(f"{type(error).__name__}: {error}")
+                except Exception:
+                    logger.exception("Agent request failed")
 
                 finally:
                     print(f"Response time: {perf_counter() - start:.2f}s")
