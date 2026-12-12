@@ -33,19 +33,33 @@ def main() -> None:
                 if prompt.lower() == "history":
                     for message in chat.get_history():
                         for part in message.parts or []:
-                            if part.text:
+                            if part.text and not part.thought:
                                 print(f"{message.role}: {part.text}")
+
                     continue
+
+                # Save the conversation before starting a new turn.
+                previous_history = list(chat.get_history(curated=True))
 
                 start = perf_counter()
 
                 try:
                     print("Processing...", flush=True)
+
                     response = generate_response(chat, prompt)
+
                     print(f"\nAgent: {response}")
 
                 except Exception:
                     logger.exception("Agent request failed")
+
+                    # Restore the conversation after an incomplete turn.
+                    chat = create_chat(
+                        client,
+                        history=previous_history,
+                    )
+
+                    print("Agent: Request failed. Please try again.")
 
                 finally:
                     print(f"Response time: {perf_counter() - start:.2f}s")
