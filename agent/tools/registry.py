@@ -49,7 +49,7 @@ def execute_tool(name: str, arguments: dict) -> dict:
         return tool(**arguments)
 
     except Exception:
-        logger.exception("Tool execution failed: %s", name)
+        logger.error("Tool execution failed: %s", name)
 
         return {
             "success": False,

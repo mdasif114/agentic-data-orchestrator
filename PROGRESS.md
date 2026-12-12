@@ -139,9 +139,9 @@ Status: Implemented
 
 ## Next milestones
 
-Status: Planned; no API or UI implementation has started.
+Status: REST API implementation pending local acceptance checks. No UI implementation has started.
 
-1. **Agent REST API, Structured Responses and Trace Context (next).** Extract reusable turn execution and rollback from the CLI, return typed response metrics, create FastAPI routes, isolate sessions, add trace IDs and tests.
+1. **Agent REST API, Structured Responses and Trace Context (current).** Shared turn execution, typed metrics, FastAPI routes, isolated sessions and trace IDs are implemented in the proposed change. See [REST API verification](docs/agent-rest-api.md); mark complete only after the full local checks pass.
 2. React UI foundation: Sage & Calm Minimalism, reusable layout, chat and navigation.
 3. Interactive chat: real API integration, history, errors and per-message execution links.
 4. Docker Compose: frontend, agent, Go backend, health checks and configurable bind addresses.

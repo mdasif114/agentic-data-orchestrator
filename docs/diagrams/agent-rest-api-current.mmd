@@ -1,0 +1,38 @@
+sequenceDiagram
+    autonumber
+    actor U as Local API caller
+    participant A as FastAPI
+    participant S as Session store
+    participant P as Shared Conversation service
+    participant G as Gemini
+    participant B as Go API
+    U->>A: POST /api/chat
+    A->>S: Resolve or create session
+    S->>S: Acquire session lock and create turn IDs
+    S->>P: Run with local trace context
+    P->>P: Copy committed chat history
+    P->>G: Send prompt
+    loop Approved tool calls within budget
+        G-->>P: Function request
+        P->>P: Validate and execute registered tool
+        opt Valid backend request
+            P->>B: HTTP JSON request
+            B-->>P: Structured result
+        end
+        P->>G: Function response
+    end
+    alt Final answer received
+        G-->>P: Final response
+        P->>P: Commit curated history
+        P-->>S: Typed result
+        S->>S: Save successful turn summary
+        S-->>A: Response and trace IDs
+        A-->>U: 200 JSON
+    else Model or orchestration failure
+        P->>P: Discard working history
+        P-->>S: Sanitised failure
+        S->>S: Save failed turn summary
+        S-->>A: Error and trace IDs
+        A-->>U: 502 or 504 JSON
+    end
+    S->>S: Release session lock

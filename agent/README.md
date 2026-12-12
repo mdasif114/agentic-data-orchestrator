@@ -1,7 +1,7 @@
 # Agent Service
 
 This directory contains the Python LLM component of the project. It runs as a
-terminal application, maintains an in-process Gemini chat session and executes
+terminal application or local HTTP API, maintains isolated in-process conversation state and executes
 registered weather and currency tools against the Go API.
 
 The Go API in `backend/` provides location, weather and currency endpoints.
@@ -45,9 +45,9 @@ Terminal user
 2. `create_client()` checks for `GEMINI_API_KEY` and builds the Google Gen AI
    client. The key is passed to the SDK as an authentication credential; it is
    not included in the prompt.
-3. `generate_response()` sends the prompt through the existing Gemini chat
-   session, preserving conversation history. It requests minimal thinking and
-   prints token usage metadata when supplied.
+3. `Conversation.run()` creates a working chat from the last committed history.
+   `generate_response()` returns typed results and reported token usage; the CLI
+   prints the metrics while the HTTP API returns JSON.
 4. Registered functions `get_current_weather` and `convert_currency` are
    available to Gemini. SDK automatic function calling is disabled. Python manually executes up to
    three accepted tool invocations per turn, including invalid or failed calls.
@@ -56,9 +56,9 @@ Terminal user
    tools disabled.
 5. The tools validate inputs and responses, call the Go API and return
    structured success or error dictionaries.
-6. The agent prints aggregated model calls, tool calls and token usage, returns
-   final text to the CLI, and reports total latency. On failure the CLI restores
-   the curated history from before the turn.
+6. Both adapters share copy-on-write history and commit only successful turns.
+   The CLI displays the structured metrics and latency; the API records a turn
+   summary with session, message and trace IDs.
 
 Conversation memory lasts only for the process. It is reset with `reset` or
 discarded when the process exits.
@@ -131,7 +131,7 @@ clients do not require provider API keys in the current implementation.
 
 ## Next milestone: Agent REST API and frontend
 
-There is no FastAPI service or frontend in this repository yet. The agreed next milestone is Agent REST API, Structured Responses and Trace Context. See the [developer console design](../docs/developer-console.md). When adding the browser console, keep the Gemini
+The FastAPI service is implemented for local use, pending acceptance tests. There is no frontend yet. See the [REST API guide](../docs/agent-rest-api.md) and [developer console design](../docs/developer-console.md). When adding the browser console, keep the Gemini
 key on the server:
 
 ```text

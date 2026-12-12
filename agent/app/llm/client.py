@@ -1,8 +1,11 @@
+from time import perf_counter
+
 from google import genai
 from google.genai import types
 from google.genai.chats import Chat
 
 from app.config import settings
+from app.turn import ToolSummary, TurnMetadata, TurnResult, elapsed_ms
 from tools.registry import TOOL_REGISTRY, execute_tool
 
 MAX_TOOL_CALLS = 3
@@ -108,14 +111,23 @@ def create_chat(
     )
 
 
-def generate_response(chat: Chat, prompt: str) -> str:
+def _add_tokens(total: int | None, count: int | None) -> int | None:
+    """Return unknown if any model response lacks a particular token count."""
+    if total is None or count is None:
+        return None
+    return total + count
+
+
+def generate_response(chat: Chat, prompt: str) -> TurnResult:
     """Execute a bounded agent loop for one user turn."""
 
+    start = perf_counter()
     tool_calls_used = 0
+    tools: list[ToolSummary] = []
 
-    input_tokens = 0
-    thinking_tokens = 0
-    output_tokens = 0
+    input_tokens: int | None = 0
+    thinking_tokens: int | None = 0
+    output_tokens: int | None = 0
     model_calls = 0
     tools_disabled = False
 
@@ -128,10 +140,15 @@ def generate_response(chat: Chat, prompt: str) -> str:
         # Aggregate usage across intermediate and final responses.
         usage = response.usage_metadata
 
-        if usage:
-            input_tokens += usage.prompt_token_count or 0
-            thinking_tokens += usage.thoughts_token_count or 0
-            output_tokens += usage.candidates_token_count or 0
+        input_tokens = _add_tokens(
+            input_tokens, getattr(usage, "prompt_token_count", None)
+        )
+        thinking_tokens = _add_tokens(
+            thinking_tokens, getattr(usage, "thoughts_token_count", None)
+        )
+        output_tokens = _add_tokens(
+            output_tokens, getattr(usage, "candidates_token_count", None)
+        )
 
         function_calls = response.function_calls or []
 
@@ -140,13 +157,20 @@ def generate_response(chat: Chat, prompt: str) -> str:
             if not response.text or not response.text.strip():
                 raise RuntimeError("Gemini returned an empty response")
 
-            print(f"Input tokens: {input_tokens}")
-            print(f"Thinking tokens: {thinking_tokens}")
-            print(f"Output tokens: {output_tokens}")
-            print(f"Model calls: {model_calls}")
-            print(f"Tool calls: {tool_calls_used}")
-
-            return response.text
+            return TurnResult(
+                message=response.text,
+                metadata=TurnMetadata(
+                    model=settings.gemini_model,
+                    duration_ms=elapsed_ms(start),
+                    input_tokens=input_tokens,
+                    thinking_tokens=thinking_tokens,
+                    output_tokens=output_tokens,
+                    model_calls=model_calls,
+                    tool_calls=tool_calls_used,
+                    tool_budget=MAX_TOOL_CALLS,
+                    tools=tools,
+                ),
+            )
 
         # Reject unexpected calls after tool execution is disabled.
         if tools_disabled:
@@ -182,6 +206,18 @@ def generate_response(chat: Chat, prompt: str) -> str:
                     arguments = {}
 
                 result = execute_tool(name, arguments)
+
+            # Record accepted and rejected requests without exposing arguments.
+            if budget_exceeded:
+                status = "rejected"
+            else:
+                status = "success" if result.get("success") is True else "error"
+            tools.append(
+                ToolSummary(
+                    name=name if name in TOOL_REGISTRY else "unknown",
+                    status=status,
+                )
+            )
 
             # Preserve the association between each call and its result.
             function_responses.append(

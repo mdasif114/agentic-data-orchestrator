@@ -86,13 +86,6 @@ def get_current_weather(
     if country:
         params["country"] = country
 
-    print(
-        f"[Tool] get_current_weather: "
-        f"city={city}, "
-        f"country={country}, "
-        f"location_id={location_id}"
-    )
-
     try:
         # Reuse the HTTP client for both backend requests.
         with httpx.Client(
