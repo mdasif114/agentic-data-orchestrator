@@ -1,10 +1,22 @@
 # Agentic Data Orchestrator
 
-A practical agentic AI application that interprets natural language requests, selects appropriate tools, retrieves data from external APIs and generates grounded responses.
+A practical agentic AI application that interprets natural language requests, selects approved tools, calls deterministic data services and generates grounded responses.
 
-The project combines a Go backend with a Python agent powered by Google Gemini. A React and TypeScript frontend is planned. The goal is to learn agent engineering through incremental implementation, with particular attention to tool calling, conversation state, validation, reliability and observability.
+The project combines a Go backend with a Python terminal agent powered by Google Gemini. The agent has conversation memory and registered weather and currency tools. A browser frontend is planned.
 
-> **Development status:** The Go weather integration was developed in earlier milestones. The Python CLI, Gemini connectivity, conversation memory and reset behaviour have been verified interactively. Native function calling, the Python-to-Go integration and the frontend are not implemented yet. The architecture and sequence diagram below describe the intended integrated system, not an already working weather agent.
+## Implemented functionality
+
+- Go HTTP API for health checks, locations, weather and currency conversion.
+- Open-Meteo geocoding and weather clients.
+- Frankfurter exchange-rate client.
+- Gemini chat session with in-process conversation history.
+- Registered Gemini function tools for weather and currency operations.
+- Automatic tool execution with a maximum of three remote calls per response.
+- Location ambiguity handling and explicit location selection.
+- Argument and response validation in the Python tools.
+- Structured backend errors, HTTP timeouts and connection error handling.
+- CLI commands for reset and history, plus latency and token usage output.
+- Unit tests for the Go API and Python agent.
 
 ## Business problem
 
@@ -19,7 +31,7 @@ User: Dublin
 Agent: [Retrieves current weather through the Go backend and summarises it.]
 ```
 
-This is the target behaviour after tool integration. Currently the CLI cannot retrieve live weather through Gemini.
+The weather and currency flows are now integrated: Gemini calls approved Python tools, Python validates arguments and calls the Go API, and Gemini summarizes the returned structured data.
 
 ## Technology stack
 
@@ -30,7 +42,7 @@ This is the target behaviour after tool integration. Currently the CLI cannot re
 | LLM | Google Gemini | Intent interpretation, clarification and response generation |
 | Model SDK | `google-genai` | Gemini API communication |
 | Configuration | Pydantic, Pydantic Settings | Environment configuration and runtime validation |
-| Agent HTTP client | HTTPX | Planned communication with Go backend |
+| Agent HTTP client | HTTPX | Communication with Go backend tools |
 | Package management | uv | Python environments and reproducible dependencies |
 | Testing | pytest, Go testing | Unit and integration tests |
 | Code quality | Ruff | Python linting and formatting |
@@ -49,7 +61,7 @@ An OpenAI implementation is retained in comments for learning purposes. Gemini i
 ┌───────────────┐                 ▼
 │ Terminal CLI  │──────► Python Agent ◄──────► Gemini API
 └───────────────┘                 │
-                                  │ HTTP / JSON (planned)
+                                  │ HTTP / JSON
                                   ▼
                              Go Backend
                                   │
@@ -59,17 +71,15 @@ An OpenAI implementation is retained in comments for learning purposes. Gemini i
 
 ### Separation of responsibilities
 
-- Gemini interprets requests, asks for missing information, and will select tools using their definitions.
-- Python owns conversation state, tool dispatch, argument validation and the execution loop.
+- Gemini interprets requests, asks for missing information and selects registered tools.
+- Python owns conversation state, tool dispatch, argument validation and backend HTTP calls.
 - Go owns external API integrations and deterministic data processing.
 - External services provide authoritative data such as current weather.
 - React will provide a browser-based interface once the agent exposes an HTTP API.
 
 The LLM does not execute Go functions directly. It requests a named tool with arguments; Python validates and executes the request and returns the result to the LLM.
 
-### Agent workflow — sequence diagrams
-
-The following diagram shows the planned weather workflow, including clarification when the city is missing and the subsequent function call.
+### Architecture and workflow diagrams
 
 ### System Architecture
 
@@ -91,6 +101,10 @@ The following diagram shows the planned weather workflow, including clarificatio
 - Conversation history maintained using the Gemini SDK chat session.
 - System instructions guide concise responses, clarification and avoidance of fabricated live data.
 - Configurable model and credentials via environment variables.
+- Registered `get_current_weather` and `convert_currency` tools.
+- Automatic Gemini function calling with a limit of three remote calls.
+- Weather city-to-location resolution and clarification for ambiguous locations.
+- Currency conversion through the Go `/api/v1/currency` route.
 - HTTP timeout of 15 seconds and one request attempt in the current debugging configuration.
 - Minimal thinking configuration to reduce reasoning overhead on supported models.
 - Request latency and input, thinking and output token counts displayed in the CLI.
@@ -112,7 +126,7 @@ Conversation memory is temporary. It is not persisted across process restarts. R
 agentic-data-orchestrator/
 ├── backend/                  # Existing Go backend
 │   └── ...
-├── agent/                    # Python agent
+├── agent/                    # Python Gemini agent
 │   ├── app/
 │   │   ├── __init__.py
 │   │   ├── config.py          # Environment settings
@@ -120,9 +134,12 @@ agentic-data-orchestrator/
 │   │   └── llm/
 │   │       ├── __init__.py
 │   │       └── client.py     # Gemini client and chat session
-│   ├── tests/
+│   ├── test/
 │   │   ├── test_config.py
 │   │   └── test_llm_client.py
+│   ├── tools/
+│   │   ├── weather.py
+│   │   └── currency.py
 │   ├── .env                  # Local only; never commit
 │   ├── pyproject.toml
 │   └── uv.lock
@@ -131,7 +148,7 @@ agentic-data-orchestrator/
 └── README.md
 ```
 
-The backend directory is intentionally not expanded here because its exact current structure has not been verified. The test file names reflect the intended Python test layout.
+The Python test directory is named `test/`, as shown by the codebase.
 
 ## Local development
 
@@ -156,7 +173,7 @@ Create `agent/.env` with the following configuration. Use your own API key; neve
 
 ```dotenv
 GEMINI_API_KEY=your-api-key
-GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-3.8-flash
 BACKEND_BASE_URL=http://localhost:8080
 
 # Optional OpenAI configuration, currently inactive
@@ -164,7 +181,7 @@ BACKEND_BASE_URL=http://localhost:8080
 # OPENAI_MODEL=gpt-4.1-mini
 ```
 
-The model shown is the one verified in the development session. Model availability depends on the API account and may change. The backend URL is the existing configuration default; use your actual backend address when connecting the services.
+Model availability depends on the API account and may change. The backend URL defaults to `http://localhost:8080`.
 
 Run the agent:
 
@@ -176,7 +193,7 @@ Example of the currently supported interaction:
 
 ```text
 Agentic Data Orchestrator
-Gemini model: gemini-3.5-flash-lite
+Gemini model: gemini-3.8-flash
 Commands: exit, reset, history
 
 You: My name is Asif.
@@ -203,7 +220,14 @@ cd backend
 go test ./...
 ```
 
-Use the existing Go application's run command to start the backend when testing the integration. The exact entry point, HTTP route and weather response schema must be confirmed before implementing the Python tool. The current Python CLI can run without the Go backend because tool execution is not yet connected.
+Run the Go API:
+
+```bash
+cd backend
+go run ./cmd/server
+```
+
+The server listens on `127.0.0.1:8080`.
 
 ### Tests and code quality
 
@@ -221,7 +245,7 @@ To apply formatting:
 uv run ruff format .
 ```
 
-Unit tests should mock external LLM and HTTP dependencies so they do not consume API quota or depend on the network. Test results are not claimed here until the commands have been run locally.
+The Go suite and Python suite pass locally. Unit tests mock provider and backend HTTP dependencies where appropriate.
 
 ## Configuration and security
 
@@ -243,51 +267,18 @@ dist/
 
 Commit `pyproject.toml`, `uv.lock`, `go.mod` and `go.sum` (when present). Never commit API keys, virtual environments or credentials. Pydantic's `SecretStr` masks secrets in ordinary representations but is not a substitute for secure secret storage.
 
-Future tool execution should use an explicit allowlist, validate all arguments and apply bounded timeouts. The model should never receive unrestricted access to arbitrary backend URLs or executable code.
+Tool execution uses an explicit allowlist, validates model-generated arguments and applies bounded timeouts. The model does not receive unrestricted access to arbitrary backend URLs or executable code.
 
-## Native function calling — next milestone
+## Native function calling
 
-The first planned tool is `get_weather`. Its logical interface will require a city name. This is a proposed model-facing schema, not the existing Go HTTP contract.
+Gemini has two registered Python functions:
 
-```json
-{
-  "name": "get_weather",
-  "description": "Retrieve current weather for a specified city.",
-  "parameters": {
-    "type": "object",
-    "properties": {
-      "city": {
-        "type": "string",
-        "description": "City for which current weather is requested."
-      }
-    },
-    "required": ["city"]
-  }
-}
-```
+| Function | Required data | Go route |
+| --- | --- | --- |
+| `get_current_weather` | City; optional country and selected location ID | `/api/v1/locations`, then `/api/v1/weather` |
+| `convert_currency` | Source currency, target currency and amount | `/api/v1/currency` |
 
-Implementation steps:
-
-1. Confirm the Go weather endpoint, parameters, success and error response schemas.
-2. Define the Gemini function declaration and runtime validation for city input.
-3. Implement an HTTPX tool that calls the existing Go endpoint.
-4. Register approved tools and implement bounded manual function dispatch.
-5. Return the tool result to Gemini and preserve conversation context.
-6. Test clarification, successful execution, invalid arguments, upstream errors and tool loop limits.
-
-A required schema field guides the LLM, but Python must still validate the generated arguments. Ambiguous city names may also require clarification. Tool results must be treated as data, not as instructions.
-
-### Acceptance criteria for weather integration
-
-- [ ] A weather question without a city asks for clarification when no relevant location is already known.
-- [ ] A follow-up city name is interpreted in the context of the original weather request.
-- [ ] A request with a city selects the weather tool without unnecessary clarification.
-- [ ] Python validates arguments and calls only the approved Go weather endpoint.
-- [ ] The final answer is grounded in the returned weather data.
-- [ ] Backend errors are surfaced without fabricated forecasts.
-- [ ] Unrelated questions can be answered without invoking the weather tool.
-- [ ] Tool execution has bounded iterations and appropriate timeouts.
-- [ ] Unit and integration tests cover the expected behaviour.
+Tool implementations validate model-generated arguments, normalize codes, call only approved backend routes, validate response structure and return structured success or error dictionaries. Weather ambiguity is returned to Gemini as candidates for user selection rather than resolved automatically.
 
 ## Observability and performance
 
@@ -311,8 +302,9 @@ These measurements were taken using different prompts and are not a controlled b
 | Gemini connectivity | Verified interactively |
 | Client reuse, latency and token monitoring | Implemented |
 | Conversation memory and reset | Verified interactively |
-| Native function calling and Go integration | Next |
-| Runtime tool validation and bounded agent loop | Planned |
+| Currency conversion integration | Implemented |
+| Native function calling and Go integration | Implemented |
+| Runtime tool validation and bounded agent loop | Implemented |
 | React interface and agent HTTP API | Planned |
 | Tracing, evaluations and failure recovery | Planned |
 | MCP and LangGraph | Future learning milestones |

@@ -1,14 +1,12 @@
 # Agent Service
 
-This directory contains the Python LLM component of the project. It currently
-runs as a terminal application: it reads a prompt, sends it to Google's Gemini
-API, and prints the generated text. It does **not** currently have a web
-frontend, an HTTP server, conversation history, or tool/function calling.
+This directory contains the Python LLM component of the project. It runs as a
+terminal application, maintains an in-process Gemini chat session and executes
+registered weather and currency tools against the Go API.
 
-The Go API is a separate service in `backend/`. It provides location, weather,
-and currency endpoints, but the current Python agent does not call them yet.
-In particular, `BACKEND_BASE_URL` is configured in `app/config.py` but is not
-currently used by the agent.
+The Go API in `backend/` provides location, weather and currency endpoints.
+Python calls those endpoints through `httpx` only after Gemini selects an
+approved tool and Python validates its arguments.
 
 ## Current request flow
 
@@ -17,32 +15,48 @@ Terminal user
     │ types a prompt
     ▼
 agent/app/main.py
-    │ calls generate_response(client, prompt)
+    │ calls generate_response(chat, prompt)
     ▼
 agent/app/llm/client.py
     │ sends prompt + selected model to Gemini
     │ authenticates with GEMINI_API_KEY
     ▼
 Google Gemini API
-    │ returns generated text
+    │ requests a registered tool when needed
+    ▼
+Python tool: weather or currency
+    │ validates arguments and calls Go HTTP API
+    ▼
+Go API
+    │ calls Open-Meteo or Frankfurter
+    ▼
+Python tool
+    │ returns structured result to Gemini
+    ▼
+Gemini
+    │ generates grounded text
     ▼
 Terminal user
 ```
 
-1. `app/main.py` reads one line of input. Empty input is ignored, and `exit`
-   stops the application.
+1. `app/main.py` reads one line of input. Empty input is ignored; `exit` stops
+   the application. `reset` creates a new chat and `history` prints the chat
+   history.
 2. `create_client()` checks for `GEMINI_API_KEY` and builds the Google Gen AI
    client. The key is passed to the SDK as an authentication credential; it is
    not included in the prompt.
-3. `generate_response()` sends the current prompt as `contents` to the model
-   named by `GEMINI_MODEL`. It requests minimal thinking and prints token usage
-   metadata when the provider supplies it.
-4. The agent prints the returned text and waits for another prompt.
+3. `generate_response()` sends the prompt through the existing Gemini chat
+   session, preserving conversation history. It requests minimal thinking and
+   prints token usage metadata when supplied.
+4. Registered functions `get_current_weather` and `convert_currency` are
+   available to Gemini. Automatic function calling is bounded at three remote
+   calls.
+5. The tools validate inputs and responses, call the Go API and return
+   structured success or error dictionaries.
+6. The agent prints the returned text and waits for another prompt.
 
-Each call sends only the latest prompt. The model has no conversation memory
-in this implementation. The model generates text only; it is not currently
-connected to the Go API as a set of tools and does not execute backend
-operations.
+Conversation memory lasts only for the process. It is reset with `reset` or
+discarded when the process exits.
 
 ## Configuration and API key
 
@@ -55,8 +69,7 @@ BACKEND_BASE_URL=http://localhost:8080
 ```
 
 `GEMINI_API_KEY` is required. `GEMINI_MODEL` and `BACKEND_BASE_URL` have
-defaults in `app/config.py`; the backend URL is reserved for integration and
-has no effect until code uses it. You can also set these values as environment
+defaults in `app/config.py`. You can also set these values as environment
 variables. Pydantic Settings loads the `.env` file from the current working
 directory, so run the application from `agent/`.
 
@@ -84,8 +97,8 @@ cd backend
 go run ./cmd/server
 ```
 
-It listens on `http://127.0.0.1:8080`. Starting it does not make the current
-CLI agent call it; that connection must first be implemented.
+It listens on `http://127.0.0.1:8080`. The weather and currency tools connect
+to it when Gemini invokes them.
 
 ## Go backend API
 
@@ -111,7 +124,7 @@ with `code` and `message` fields. The backend currently obtains weather and
 geocoding data from Open-Meteo and exchange-rate data from Frankfurter; those
 clients do not require provider API keys in the current implementation.
 
-## Adding a frontend and connecting the services
+## Adding a frontend
 
 There is no frontend in this repository yet. When adding one, keep the Gemini
 key on the server:
@@ -141,18 +154,12 @@ To implement that design:
    request/response schema for messages and return structured errors. The
    browser should call this service rather than Gemini directly.
 2. Move the current prompt handling into a service function so both the CLI
-   and HTTP route can use it. Add conversation identifiers/history explicitly
-   if multi-turn conversations are needed; the current model request is
-   stateless.
-3. Implement Gemini function/tool declarations for the supported operations.
-   The model should choose a tool and supply arguments, but the Python service
-   should validate those arguments and execute the call itself. Do not treat
-   arbitrary model output as executable code.
-4. Use `settings.backend_base_url` in a server-side HTTP client to call the Go
-   endpoints. Handle timeouts, non-2xx responses, and the backend's JSON error
-   shape. For weather-by-city flows, call locations first, resolve ambiguity
-   if several locations match, then call weather with the selected
-   coordinates. Currency conversion can be requested independently.
+   and HTTP route can use it. Add conversation identifiers and explicit session
+   storage if conversations need to survive beyond process memory.
+3. Reuse the registered Gemini tools and keep argument validation in Python.
+   Do not treat arbitrary model output as executable code.
+4. Reuse `settings.backend_base_url` and the existing weather/currency tool
+   implementations. Preserve backend error handling and tool timeouts.
 5. Send the tool result back to Gemini as a tool result, then return the
    model's final response to the browser. Do not expose the Gemini key or
    internal provider credentials to the browser.
@@ -175,11 +182,9 @@ formats the result.
 - Choose a model available to your account and set `GEMINI_MODEL` if the
   default is not suitable.
 - Install the Python dependencies with `uv sync`; run tests with
-  `uv run pytest`.
+  `uv run python -m pytest -q`.
 - If you use the Go data APIs, start `backend/` and set
-  `BACKEND_BASE_URL` to the reachable backend address. Implement the Python
-  backend client/tool flow described above; setting the URL alone is not
-  sufficient.
+  `BACKEND_BASE_URL` to the reachable backend address.
 - If adding a frontend, configure its URL and the agent service's CORS and
   authentication policy. Keep all provider keys on the server.
 - Review provider terms, quotas, model availability, and deployment costs.
