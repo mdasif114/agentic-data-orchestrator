@@ -36,11 +36,11 @@ sequenceDiagram
         A->>S: Restore snapshot and release lock
         A-->>R: Sanitised structured error with trace ID
     end
-    A-->>O: Store trace summary; detailed spans in later milestone
+    A-->>O: Store trace summary (detailed spans in later milestone)
     R-->>U: Display result or error
     opt Inspect recorded request (later explorer)
         U->>R: Click Flow or Logs beside message
-        R->>A: GET /api/traces/{trace_id}
+        R->>A: GET /api/traces/TRACE_ID
         A->>O: Retrieve authorised trace
         O-->>A: Spans and events
         A-->>R: Sanitised trace data
