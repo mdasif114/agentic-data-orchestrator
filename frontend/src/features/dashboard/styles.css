@@ -1,6 +1,35 @@
-.dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.dashboard-card h2 { color: var(--muted); font-size: 12px; }
-.dashboard-card strong { display: block; font-size: 25px; letter-spacing: -.04em; font-weight: 650; color: var(--color-forest); margin-top: 10px; }
-.service-list { display: grid; gap: 0; margin-top: 10px; }
-.service-list > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.service-list span { color: var(--muted); font-size: 12px; }
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.dashboard-card h2 {
+  color: var(--muted);
+  font-size: 12px;
+}
+.dashboard-card strong {
+  display: block;
+  font-size: 25px;
+  letter-spacing: -0.04em;
+  font-weight: 650;
+  color: var(--color-forest);
+  margin-top: 10px;
+}
+.service-list {
+  display: grid;
+  gap: 0;
+  margin-top: 10px;
+}
+.service-list > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.service-list span {
+  color: var(--muted);
+  font-size: 12px;
+}

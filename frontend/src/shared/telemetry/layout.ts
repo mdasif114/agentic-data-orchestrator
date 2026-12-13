@@ -26,7 +26,7 @@ export function layout(spans: Span[]) {
         targetPosition: Position.Left,
         position: { x: column * 270, y: row * 140 },
         data: {
-          label: `${s.service} · ${s.operation}\n${String(s.attributes.name ?? s.attributes.route ?? "")}\n${s.status} · ${s.duration_ms.toFixed(1)} ms`,
+          label: `${s.service} · ${s.operation}\n${String(s.attributes.name ?? s.attributes.route ?? "")}\n${s.status} · ${s.duration_ms === null ? "duration unavailable" : s.duration_ms.toFixed(1) + " ms"}`,
         },
         style: {
           whiteSpace: "pre-line" as const,

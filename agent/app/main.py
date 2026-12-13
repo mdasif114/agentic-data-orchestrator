@@ -48,12 +48,29 @@ def main() -> None:
                     break
 
                 if prompt.lower() == "reset":
-                    conversation.reset()
+                    context = TraceContext(
+                        session_id=session_id, message_id=uuid4(), trace_id=uuid4().hex
+                    )
+                    with (
+                        trace_scope(context),
+                        recording(execution),
+                        operation("cli.reset"),
+                    ):
+                        conversation.reset()
                     print("Conversation reset.")
                     continue
 
                 if prompt.lower() == "history":
-                    for message in conversation.history():
+                    context = TraceContext(
+                        session_id=session_id, message_id=uuid4(), trace_id=uuid4().hex
+                    )
+                    with (
+                        trace_scope(context),
+                        recording(execution),
+                        operation("cli.history"),
+                    ):
+                        history = conversation.history()
+                    for message in history:
                         for part in message.parts or []:
                             if part.text and not part.thought:
                                 print(f"{message.role}: {part.text}")

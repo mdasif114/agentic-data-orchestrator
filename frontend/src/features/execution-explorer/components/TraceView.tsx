@@ -12,6 +12,7 @@ export function TraceView({ traceId, tab }: { traceId: string; tab: string }) {
   const spans = data?.spans ?? [];
   return (
     <>
+      {data?.truncated && <p role="alert">Trace retention limit reached; some operations are unavailable.</p>}
       {tab === "flow" && (
         <>
           <ExecutionGraph spans={spans} onSelect={setSelected} />
@@ -46,7 +47,7 @@ export function TraceView({ traceId, tab }: { traceId: string; tab: string }) {
                           </button>
                         </td>
                         <td>{s.status}</td>
-                        <td>{s.duration_ms.toFixed(2)} ms</td>
+                        <td>{s.duration_ms === null ? "Running" : s.duration_ms.toFixed(2)+" ms"}</td>
                       </tr>
                     ))}
                 </tbody>

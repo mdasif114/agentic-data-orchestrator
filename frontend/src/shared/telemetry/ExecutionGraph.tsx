@@ -19,6 +19,7 @@ export function ExecutionGraph({
         border: "1px solid #D7E1D8",
         borderRadius: 10,
       }}
+      role="region"
       aria-label="Recorded execution graph"
     >
       <ReactFlow
