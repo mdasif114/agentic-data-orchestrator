@@ -98,3 +98,8 @@ def test_trace_api_cleanup_and_log_filters():
         assert client.get("/api/logs?limit=201").status_code == 422
         client.delete("/api/sessions/" + result["session_id"])
         assert client.get("/api/traces/" + tid).status_code == 404
+
+
+def test_nonfinite_diagnostics_stay_json_serializable():
+    assert redact(float("nan")) == "[invalid number]"
+    json.dumps(redact({"request": {"amount": float("inf")}}), allow_nan=False)

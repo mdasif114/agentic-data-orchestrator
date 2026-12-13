@@ -1,0 +1,31 @@
+import type { Span } from "./contracts";
+export function SpanInspector({ span }: { span?: Span }) {
+  return (
+    <section className="panel">
+      <h2>Operation inspector</h2>
+      {span ? (
+        <>
+          <p>
+            {span.service} · {span.operation} · {span.status}
+          </p>
+          <p className="muted">
+            {span.started_at} · {span.duration_ms.toFixed(2)} ms · span{" "}
+            {span.span_id}
+          </p>
+          <p className="muted">
+            Allowlisted request/response fields only. Prompts, provider
+            reasoning and credentials are excluded.
+          </p>
+          <pre className="json-view">
+            {JSON.stringify(span.attributes, null, 2)}
+          </pre>
+        </>
+      ) : (
+        <p className="muted">
+          Select a graph node or timeline operation to inspect its recorded
+          data.
+        </p>
+      )}
+    </section>
+  );
+}

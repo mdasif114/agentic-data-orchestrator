@@ -33,3 +33,11 @@ Verification: Python tests cover parentage/errors/reset, allowlisted redaction,
 retention, deletion, filters and real HTTP header handling with MockTransport;
 Go tests exercise correlation and provider-query exclusion. A live Gemini currency
 turn verified model/tool/Python HTTP/Go/provider spans and parent links end to end.
+
+The explorer now uses React Flow to display recorded parent/child spans, a
+chronological timeline and selectable redacted tool/HTTP attributes. Missing
+parents do not create synthetic nodes. Architecture uses the same recorded data;
+its static system-boundary note is labelled as design reference. The Logs page
+filters service, severity, trace and UTC-normalized time on the server, paginates
+bounded records, and exports only the redacted selected page. Browser request IDs
+are validated as UUIDs for access-log correlation before a trace ID exists.

@@ -40,7 +40,7 @@ export function App() {
     <Route path="/chat/:sessionId" element={<ChatRoute workspace={workspace} />} />
     <Route path="/explorer" element={<ExplorerRoute turns={turns} />} />
     <Route path="/explorer/:messageId" element={<ExplorerRoute turns={turns} />} />
-    <Route path="/architecture" element={<ArchitecturePage />} />
+    <Route path="/architecture" element={<ArchitecturePage turns={turns} />} />
     <Route path="/logs" element={<SystemLogsPage turns={turns} />} />
     <Route path="/dashboard" element={<DashboardPage turns={turns} />} />
     <Route path="*" element={<div className="page"><EmptyState title="Page not found" description="Return to the chat workspace."><Link className="primary-button" to="/chat">Open chat</Link></EmptyState></div>} />

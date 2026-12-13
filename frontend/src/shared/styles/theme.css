@@ -85,3 +85,12 @@ input, select { display: block; width: 100%; padding: 10px; border: 1px solid #B
 
 @media (max-width: 680px) { .page-header { flex-direction: column; gap: 6px; } .header-actions { padding-top: 0; } .panel { padding: 14px; } .identity-list > div { grid-template-columns: 1fr; gap: 3px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+
+.turn-actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+th, td { padding: 12px 9px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; }
+td { min-width: 90px; }
+td code { color: var(--muted); }

@@ -37,3 +37,9 @@ smoke checks supplement tests; no complete accessibility certification is claime
 The production Docker image serves the static build with unprivileged nginx,
 SPA fallback and same-origin API proxy. It receives no provider credentials.
 See ../docs/local-startup.md for Compose startup and limits.
+
+Execution Explorer and Architecture use actual retained spans through React Flow.
+Select a graph node or timeline row for allowlisted, redacted tool/HTTP data.
+System Logs reads actual retained API/agent/backend events with service, level,
+trace and time filters, bounded paging and JSON export. Browser HTTP records use
+safe console JSON; container stdout remains available through Docker logs.

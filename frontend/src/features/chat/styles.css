@@ -5,7 +5,6 @@
 .message-label { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 600; margin-bottom: 8px; }
 .message-label time { font-size: 10px; font-weight: 400; }
 .user-message { background: var(--color-mint); border-radius: 13px 13px 3px 13px; max-width: 95%; padding: 13px 16px; overflow-wrap: anywhere; font-size: 14px; line-height: 1.6; }
-.turn-actions { display: flex; gap: 3px; margin-top: 4px; }
 .agent-turn { display: flex; gap: 13px; min-width: 0; }
 .agent-avatar { background: var(--color-mint); color: var(--color-forest); width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; }
 .agent-content { flex: 1; min-width: 0; }
