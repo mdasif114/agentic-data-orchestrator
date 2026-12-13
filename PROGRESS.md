@@ -246,3 +246,16 @@ APIs, credential/field redaction, expiry and session cleanup. Browser request lo
 use JSON console records and server trace identifiers where available.
 74 Python tests and Go tests/vet passed; live Gemini currency verified actual
 cross-service span parentage, redaction and deletion. See docs/observability.md.
+
+## Feature: actual execution explorer and architecture
+
+Added React Flow graphs from recorded spans only, selectable tool/HTTP inspection,
+measured execution timelines, redacted trace JSON/export, architecture selection
+and real log filters/pagination/export. Missing/expired instrumentation is explicit;
+there are no fixture paths. Added graph-layout and inspector/missing-data tests.
+
+Explorer acceptance: 16 frontend tests, TypeScript/boundary checks and production
+build passed; 75 Python tests passed after hardening nonfinite/redaction payloads.
+A real Gemini currency trace was inspected in Chromium: graph node count matched
+the actual spans, tool JSON was selectable, architecture and log filters worked,
+and 390px mobile overflow was corrected. Screenshot review confirmed rendering.

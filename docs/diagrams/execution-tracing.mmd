@@ -15,3 +15,5 @@ sequenceDiagram
     end
     A-->>UI: Answer, metrics and trace ID
     UI->>A: Inspect retained trace or filtered logs
+    A-->>UI: Recorded parent IDs and monotonic durations
+    UI->>UI: React Flow graph, timeline and redacted inspector

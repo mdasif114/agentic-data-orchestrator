@@ -1,32 +1,138 @@
 import "./styles.css";
-import { useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState } from "react";
 import type { TurnRecord } from "../../shared/contracts/agent";
 import { PageHeader } from "../../shared/components/PageHeader";
-import { Status } from "../../shared/components/Status";
-import { EmptyState } from "../../shared/components/EmptyState";
-import { formatTime, formatDuration, shortId } from "../../shared/utils/format";
-import { traceLink } from "../../shared/utils/traceLinks";
-
-export function SystemLogsPage({ turns }: { turns: TurnRecord[] }) {
-  const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("all");
-  const results = [...turns].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))
-    .filter((turn) => (status === "all" || turn.status === status) &&
-      [turn.prompt, turn.trace_id, turn.error?.code ?? ""].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-  return <section className="page">
-    <PageHeader title="System Logs" description="Explore recorded turn outcomes. Centralised application logs are not connected." />
-    <div className="panel"><div className="panel-heading"><h2>Turn records</h2><span className="pill">{results.length} records</span></div>
-      <div className="filters">
-        <label>Search records<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Prompt, trace ID or error code" /></label>
-        <label>Outcome<select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All outcomes</option><option value="success">Success</option><option value="error">Error</option></select></label>
+import { loadLogs } from "../../shared/telemetry/api";
+import { LogTable } from "../../shared/telemetry/LogTable";
+import type { LogPage } from "../../shared/telemetry/contracts";
+export function SystemLogsPage(_: { turns: TurnRecord[] }) {
+  const [service, setService] = useState("");
+  const [level, setLevel] = useState("");
+  const [trace, setTrace] = useState("");
+  const [since, setSince] = useState("");
+  const [page, setPage] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const [data, setData] = useState<LogPage>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setData(undefined);
+    setError("");
+    const params = new URLSearchParams({
+      service,
+      level,
+      trace_id: trace,
+      offset: String(page * 100),
+      limit: "100",
+      ...(since ? { since: new Date(since).toISOString() } : {}),
+    });
+    void loadLogs(params)
+      .then((d) => {
+        if (active) setData(d);
+      })
+      .catch(() => {
+        if (active) setError("Logs unavailable. Check the service.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [service, level, trace, page, refresh, since]);
+  const items = (data?.items ?? []).filter(
+    (e) => !since || Date.parse(e.started_at) >= Date.parse(since),
+  );
+  return (
+    <section className="page">
+      <PageHeader
+        title="System Logs"
+        description="Retained structured agent and correlated backend records. Browser console and container stdout remain separate."
+      />
+      <div className="panel filters">
+        <label>
+          Service
+          <select
+            aria-label="Service"
+            value={service}
+            onChange={(e) => {
+              setService(e.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="">All</option>
+            <option value="agent">Agent</option>
+            <option value="backend">Backend</option>
+          </select>
+        </label>
+        <label>
+          Level
+          <select
+            aria-label="Level"
+            value={level}
+            onChange={(e) => {
+              setLevel(e.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="">All</option>
+            <option>INFO</option>
+            <option>ERROR</option>
+          </select>
+        </label>
+        <label>
+          Trace ID
+          <input
+            value={trace}
+            onChange={(e) => {
+              setTrace(e.target.value);
+              setPage(0);
+            }}
+          />
+        </label>
+        <label>
+          Since (local time)
+          <input
+            type="datetime-local"
+            value={since}
+            onChange={(e) => setSince(e.target.value)}
+          />
+        </label>
       </div>
-      {results.length ? <div className="table-scroll"><table><thead><tr><th>Time</th><th>Outcome</th><th>Prompt / trace</th><th>Duration</th><th>Details</th></tr></thead>
-        <tbody>{results.map((turn) => <tr key={turn.message_id}><td>{formatTime(turn.started_at)}</td><td><Status state={turn.status} /></td>
-          <td>{turn.prompt}<br /><code>{shortId(turn.trace_id)}…</code></td><td>{formatDuration(turn.duration_ms)}</td>
-          <td><Link className="text-button" to={traceLink(turn.message_id, "logs")}>Inspect</Link></td></tr>)}</tbody></table></div>
-        : <EmptyState title="No matching records" description="Try a different search or outcome filter." />}
-    </div>
-    <p className="subtle-note">These are turn summaries, not Python, Go or Gemini logs. No stack traces, credentials or provider payloads are available.</p>
-  </section>;
+      {error && <p role="alert">{error}</p>}
+      {!data && !error && <p role="status">Loading logs…</p>}
+      <section className="panel">
+        <LogTable items={items} />
+      </section>
+      <div className="turn-actions">
+        <button
+          className="secondary-button"
+          onClick={() => setRefresh((r) => r + 1)}
+        >
+          Refresh
+        </button>
+        <button
+          className="secondary-button"
+          disabled={!page}
+          onClick={() => setPage((p) => p - 1)}
+        >
+          Previous
+        </button>
+        <button
+          className="secondary-button"
+          disabled={!data || (page + 1) * 100 >= data.total}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          Next
+        </button>
+        <a
+          className="secondary-button"
+          download="logs.json"
+          href={
+            "data:application/json;charset=utf-8," +
+            encodeURIComponent(JSON.stringify(items, null, 2))
+          }
+        >
+          Export redacted page
+        </a>
+      </div>
+    </section>
+  );
 }

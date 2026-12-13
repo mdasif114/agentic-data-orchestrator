@@ -63,3 +63,8 @@ export const api = {
   },
   async delete(id: string) { await request("/api/sessions/" + encodeURIComponent(id), "DELETE"); },
 };
+
+/** Read-only diagnostics use the same bounded transport policy as sessions. */
+export async function readDiagnostics(path: string): Promise<unknown> {
+  return request(path);
+}

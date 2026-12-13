@@ -82,9 +82,14 @@ def create_app(
         try:
             response = await call_next(request)
             route = request.scope.get("route")
+            try:
+                request_id = str(UUID(request.headers.get("X-Request-ID", "")))
+            except ValueError:
+                request_id = None
             request.app.state.sessions.execution.http_event(
                 {
                     "service": "agent",
+                    "request_id": request_id,
                     "operation": "http.request",
                     "route": getattr(route, "path", "unknown"),
                     "status_code": response.status_code,
@@ -182,6 +187,7 @@ def create_app(
         trace_id: str = "",
         service: str = "",
         level: str = "",
+        since: datetime | None = None,
         offset: int = Query(0, ge=0),
         limit: int = Query(100, ge=1, le=200),
     ):
@@ -192,6 +198,12 @@ def create_app(
             and (not service or e["service"] == service)
             and (not level or e["level"] == level)
         ]
+        if since is not None:
+            cutoff = since.replace(tzinfo=UTC) if since.tzinfo is None else since
+            rows = [
+                e for e in rows if datetime.fromisoformat(e["started_at"]) >= cutoff
+            ]
+        rows.sort(key=lambda e: e["started_at"], reverse=True)
         return {
             "total": len(rows),
             "items": [

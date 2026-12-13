@@ -2,6 +2,7 @@
 
 import json
 import logging
+import math
 import re
 from collections import OrderedDict, deque
 from contextlib import contextmanager
@@ -73,18 +74,20 @@ _fields = {
 }
 
 
-def redact(value, depth=0):
-    if depth > 5:
+def redact(value, depth=0, budget=None):
+    budget = [128] if budget is None else budget
+    budget[0] -= 1
+    if depth > 5 or budget[0] < 0:
         return "[truncated]"
     if isinstance(value, dict):
         return {
-            str(k)[:64]: redact(v, depth + 1)
+            str(k)[:64]: redact(v, depth + 1, budget)
             if k in _fields and not _sensitive.search(str(k))
             else "[redacted]"
             for k, v in list(value.items())[:32]
         }
     if isinstance(value, list):
-        return [redact(v, depth + 1) for v in value[:10]]
+        return [redact(v, depth + 1, budget) for v in value[:10]]
     if isinstance(value, str):
         from app.config import settings
 
@@ -94,6 +97,8 @@ def redact(value, depth=0):
         if re.search(r"(?i)bearer\s|AIza[\w-]+|[\w.+-]+@[\w.-]+\.[a-z]+", value):
             return "[redacted]"
         return value[:256]
+    if isinstance(value, float) and not math.isfinite(value):
+        return "[invalid number]"
     if value is None or isinstance(value, (bool, int, float)):
         return value
     return "[unavailable]"
@@ -249,7 +254,16 @@ def backend_get(client, path, **kwargs):
                             "attributes": {
                                 "route": path
                                 if event["operation"] == "http.server"
-                                else "external provider (headers)"
+                                else (
+                                    event.get("route")
+                                    if event.get("route")
+                                    in {
+                                        "api.frankfurter.dev",
+                                        "api.open-meteo.com",
+                                        "geocoding-api.open-meteo.com",
+                                    }
+                                    else "external provider (headers)"
+                                )
                             },
                         }
                         _sink.get().add(event)
