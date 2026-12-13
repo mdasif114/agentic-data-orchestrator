@@ -58,8 +58,14 @@ go test ./...
 go vet ./...
 ```
 
-Frontend and Compose verification commands must be added when those applications
-exist. Do not claim a build or end-to-end startup passed without running it.
+From `frontend/`:
+
+```sh
+npm ci
+npm run check
+```
+
+Compose verification commands must be added when Compose exists. Do not claim a build or end-to-end startup passed without running it.
 
 ## Acceptance criteria
 

@@ -307,8 +307,8 @@ These measurements were taken using different prompts and are not a controlled b
 | Currency conversion integration | Implemented |
 | Native function calling and Go integration | Implemented |
 | Runtime tool validation and bounded agent loop | Implemented |
-| Agent REST API, structured responses and trace context | Implementation pending acceptance |
-| React Sage & Calm chat console | UI foundation pending acceptance; REST integration planned |
+| Agent REST API, structured responses and trace context | Local API acceptance passed |
+| React Sage & Calm chat console | Demo foundation verified; REST integration planned |
 | Docker Compose local startup | Planned |
 | Structured logs, distributed tracing and execution explorer | Planned |
 | Live execution events and dashboard | Planned |
@@ -316,7 +316,7 @@ These measurements were taken using different prompts and are not a controlled b
 
 ## Next milestone and developer console
 
-**Current implementation milestone: Modular React UI Foundation.** The REST API locked Python checks (69 tests), Go tests/vet and HTTP smoke checks pass; live Gemini acceptance requires server-side credentials. The frontend foundation uses demo data only. See [frontend setup and acceptance](frontend/README.md), [module boundaries](docs/diagrams/frontend-modules.mmd) and [REST API verification](docs/agent-rest-api.md). Docker Compose and distributed tracing remain planned.
+**Current implementation milestone: Modular React UI Foundation.** The REST API locked Python checks (69 tests), Go tests/vet and HTTP smoke checks pass; live Gemini API/CLI checks now pass with server-side credentials. The frontend foundation uses demo data only. See [frontend setup and acceptance](frontend/README.md), [module boundaries](docs/diagrams/frontend-modules.mmd) and [REST API verification](docs/agent-rest-api.md). Docker Compose and distributed tracing remain planned.
 
 * [Implementation checklist](docs/implementation-checklist.md)
 * [Engineering workflow](AGENTS.md)
@@ -335,3 +335,7 @@ Docker Compose will eventually start React, Python and Go together with `docker 
 Keep business logic deterministic wherever possible. Use the LLM for interpreting natural language and choosing tools, not for inventing data. Introduce frameworks, persistent memory, databases and additional services only when requirements justify them.
 
 The project follows an incremental development cycle: design, implement, test, evaluate and improve.
+
+The Go server accepts `LISTEN_ADDR` (default `127.0.0.1:8080`). For a local
+port conflict, run it with `LISTEN_ADDR=127.0.0.1:8090` and configure
+`BACKEND_BASE_URL=http://127.0.0.1:8090` for the agent.

@@ -1,7 +1,7 @@
 # Agent REST API: implementation and acceptance
 
 Baseline reviewed: `0f7c8a8` on `origin/main` (2026-12-13).
-Status: implemented; automated Python acceptance passed, live Gemini acceptance pending.
+Status: local acceptance passed on 2026-12-13 with gemini-3.5-flash-lite; one transient upstream failure was observed and returned safely.
 See [implementation checklist](implementation-checklist.md) for the current gate.
 
 ## Setup
@@ -81,12 +81,21 @@ Defaults: 32 sessions, 50 recorded turns per session (including failures), 30 mi
 - Mocked tests cover session lifecycle/isolation/concurrency/expiry, trace context,
   failures and rollback, bounded tools and CLI history/reset/metrics.
 - Go 1.27.4: `go test ./...` and `go vet ./...` passed for all packages.
-- Real Gemini chat, clarification, weather/currency, live session lifecycle and
-  CLI verification remain pending: no server-side Gemini credential is configured.
+- Real Gemini HTTP checks passed: general chat, session memory and isolation,
+  missing-city clarification, Dublin location selection followed by successful
+  weather, currency conversion, history, trace/message IDs and deletion.
+- Live CLI checks passed: model response, history, reset, metrics and exit.
+  Failure rollback remains verified by deterministic tests.
+- One currency request returned a sanitized 502 UPSTREAM_FAILURE; a separate
+  bounded diagnostic request and a fresh HTTP acceptance request succeeded.
+  Provider availability is not guaranteed by this acceptance run.
+- Go `LISTEN_ADDR` now defaults to `127.0.0.1:8080` but supports an alternate
+  address. Live tests used `127.0.0.1:8090` because Cloud reserves port 8080;
+  the agent used the matching BACKEND_BASE_URL. No system service was stopped.
 
-The API milestone remains open. Live frontend integration and Docker must wait for the remaining acceptance
-checks. The selected feature branch already contains an independent demo
-frontend foundation; no event store or distributed traces are implemented.
+The API local acceptance gate passes. The selected branch contains a verified
+independent demo frontend foundation; live browser integration, Docker, event
+storage and distributed tracing remain later milestones.
 
 Live Go HTTP smoke on 2026-12-13: health, Dublin locations, coordinate weather
 and USD/EUR currency returned 200 using the real external data providers.

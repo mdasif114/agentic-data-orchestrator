@@ -138,8 +138,7 @@ metrics and trace identities. See the [REST API guide](../docs/agent-rest-api.md
 for contracts, limits, errors and acceptance results.
 
 The locked Python suite passes (69 tests), along with lint and formatting.
-Live provider acceptance is still pending server-side credentials. There is no
-frontend yet. Follow the [implementation checklist](../docs/implementation-checklist.md)
+Live API and CLI acceptance passed on 2026-12-13; see the REST guide for results and transient provider failures. The selected feature branch includes a demo-only frontend foundation. Follow the [implementation checklist](../docs/implementation-checklist.md)
 and [console design](../docs/developer-console.md) after the API gate passes.
 Keep the Gemini key exclusively on the server.
 
@@ -159,3 +158,7 @@ Keep the Gemini key exclusively on the server.
 - Review provider terms, quotas, model availability, and deployment costs.
 - Keep personal configuration and credentials out of commits. Use a sanitized
   example file for documenting variable names.
+
+The Go server accepts `LISTEN_ADDR` (default `127.0.0.1:8080`). For a local
+port conflict, run it with `LISTEN_ADDR=127.0.0.1:8090` and configure
+`BACKEND_BASE_URL=http://127.0.0.1:8090` for the agent.

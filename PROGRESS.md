@@ -139,9 +139,9 @@ Status: Implemented
 
 ## Next milestones
 
-Status: REST API merged (0f7c8a8) with dependency lock refresh and local acceptance still unverified. At the project owner's request, the demo-only React UI foundation is being implemented independently; this does not certify the REST API.
+Status: REST API merged (0f7c8a8); dependency lock repaired and automated Python/Go checks pass. Live Gemini acceptance remains pending. At the project owner's request, the demo-only React UI foundation is being implemented independently; this does not certify the REST API.
 
-1. **Agent REST API, Structured Responses and Trace Context.** Merged; full acceptance and dependency lock refresh unverified. See [REST API verification](docs/agent-rest-api.md).
+1. **Agent REST API, Structured Responses and Trace Context.** Merged; dependency lock, automated regressions and HTTP smoke verified; live Gemini acceptance pending. See [REST API verification](docs/agent-rest-api.md).
 2. **React UI foundation (current).** Five independent feature modules, shared theme/contracts, responsive navigation, four demo scenarios, trace-linked views, component/unit tests and import boundary guard. npm install, lockfile, typecheck, tests, build and manual browser verification are pending. See [frontend guide](frontend/README.md).
 3. Interactive chat: real API integration, history, errors and per-message execution links.
 4. Docker Compose: frontend, agent, Go backend, health checks and configurable bind addresses.
@@ -180,3 +180,29 @@ no unverified milestone is marked complete.
 Live Go HTTP smoke on 2026-12-13: health, Dublin locations, coordinate weather
 and USD/EUR currency returned 200 using the real external data providers.
 This verifies Go provider integration, not Gemini tool selection.
+
+## 2026-12-13: live acceptance and demo foundation verification
+
+Supersedes the earlier missing-credential blocker. Server-side settings were
+configured without exposing the key. gemini-3.5-flash-lite passed live general
+chat, memory/isolation, missing-city clarification, explicit Dublin location
+selection/weather and currency checks. HTTP history, trace IDs and deletion
+passed; live CLI response/history/reset/metrics/exit passed. One currency turn
+returned a safe 502 upstream failure; fresh bounded SDK and HTTP checks passed.
+Rollback and failure semantics remain covered by automated tests.
+
+Cloud's config server occupied port 8080. Added LISTEN_ADDR to the Go server,
+preserving its default. Tested on 8090 with the matching agent BACKEND_BASE_URL;
+Go tests, vet and build passed. No system service was stopped.
+
+Frontend dependencies are locked. Reproducible install, boundary checks,
+TypeScript, 12 tests and production build passed. Headless Chromium verified
+five pages, turn-specific Flow/Logs/back links, 390px mobile navigation, page
+overflow and keyboard skip navigation; no browser errors or API/provider calls.
+Desktop/mobile screenshots were visually inspected. This is a smoke check,
+not a complete accessibility audit.
+
+API local acceptance passes; the existing demo UI foundation is verified.
+Live frontend integration, full accessibility/desktop collapse, Compose,
+correlated observability, event-derived explorer and measured monitoring remain
+pending. Demo fixtures are not real logs, metrics or execution traces.
