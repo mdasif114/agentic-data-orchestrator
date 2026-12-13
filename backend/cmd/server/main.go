@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +17,7 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	handler := api.NewHandler(clients.NewWeatherClient(), clients.NewGeocodingClient(), clients.NewCurrencyClient())
@@ -27,7 +29,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	log.Printf("API listening on http://%s", listener.Addr())
+	slog.Info("server_started", "address", listener.Addr().String())
 	if err := run(ctx, listener, handler); err != nil {
 		log.Fatal(err)
 	}

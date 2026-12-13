@@ -3,6 +3,7 @@ import math
 import httpx
 
 from app.config import settings
+from app.observability import backend_get
 
 
 def _error(code: str, message: str, **details) -> dict:
@@ -93,7 +94,8 @@ def get_current_weather(
             timeout=15.0,
         ) as client:
             # Resolve the city into geographic locations.
-            response = client.get(
+            response = backend_get(
+                client,
                 "/api/v1/locations",
                 params=params,
             )
@@ -143,7 +145,8 @@ def get_current_weather(
                 )
 
             # Retrieve weather using the resolved coordinates.
-            response = client.get(
+            response = backend_get(
+                client,
                 "/api/v1/weather",
                 params={
                     "lat": location["latitude"],

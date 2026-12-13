@@ -1,6 +1,7 @@
 import logging
 from inspect import signature
 
+from app.observability import operation
 from tools.currency import convert_currency
 from tools.weather import get_current_weather
 
@@ -15,6 +16,15 @@ TOOL_REGISTRY = {
 
 
 def execute_tool(name: str, arguments: dict) -> dict:
+    safe_name = name if name in TOOL_REGISTRY else "unknown"
+    with operation("tool.dispatch", name=safe_name, request=arguments) as span:
+        result = _execute_tool(name, arguments)
+        span["attributes"]["response"] = result
+        span["status"] = "success" if result.get("success") is True else "error"
+        return result
+
+
+def _execute_tool(name: str, arguments: dict) -> dict:
     """Execute a registered tool with validated arguments."""
 
     tool = TOOL_REGISTRY.get(name)
@@ -35,7 +45,8 @@ def execute_tool(name: str, arguments: dict) -> dict:
 
     # Validate required and unexpected function arguments.
     try:
-        signature(tool).bind(**arguments)
+        with operation("tool.validate", name=name):
+            signature(tool).bind(**arguments)
 
     except TypeError:
         return {
@@ -46,7 +57,10 @@ def execute_tool(name: str, arguments: dict) -> dict:
 
     # Execute the approved function.
     try:
-        return tool(**arguments)
+        with operation("tool.execute", name=name) as span:
+            result = tool(**arguments)
+            span["status"] = "success" if result.get("success") is True else "error"
+            return result
 
     except Exception:  # noqa: BLE001 — sanitise errors at the adapter boundary
         logger.error("Tool execution failed: %s", name)

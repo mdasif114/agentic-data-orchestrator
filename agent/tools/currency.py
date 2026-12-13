@@ -3,6 +3,7 @@ import math
 import httpx
 
 from app.config import settings
+from app.observability import backend_get
 
 
 def _error(code: str, message: str, **details) -> dict:
@@ -86,7 +87,8 @@ def convert_currency(
             timeout=15.0,
         ) as client:
             # Retrieve currency conversion from the Go backend.
-            response = client.get(
+            response = backend_get(
+                client,
                 "/api/v1/currency",
                 params={
                     "from": from_currency,

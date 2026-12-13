@@ -5,6 +5,7 @@ from google.genai import types
 from google.genai.chats import Chat
 
 from app.config import settings
+from app.observability import operation
 from app.turn import ToolSummary, TurnMetadata, TurnResult, elapsed_ms
 from tools.registry import TOOL_REGISTRY, execute_tool
 
@@ -118,6 +119,27 @@ def _add_tokens(total: int | None, count: int | None) -> int | None:
     return total + count
 
 
+def _send_model(chat, message, **kwargs):
+    with operation(
+        "model.generate",
+        model=settings.gemini_model,
+        code_location="app.llm.client:generate_response",
+    ) as span:
+        result = chat.send_message(message, **kwargs)
+        usage = result.usage_metadata
+        span["attributes"].update(
+            {
+                k: getattr(usage, v, None)
+                for k, v in {
+                    "input_tokens": "prompt_token_count",
+                    "output_tokens": "candidates_token_count",
+                    "thinking_tokens": "thoughts_token_count",
+                }.items()
+            }
+        )
+        return result
+
+
 def generate_response(chat: Chat, prompt: str) -> TurnResult:
     """Execute a bounded agent loop for one user turn."""
 
@@ -132,7 +154,7 @@ def generate_response(chat: Chat, prompt: str) -> TurnResult:
     tools_disabled = False
 
     # Send the initial user prompt to Gemini.
-    response = chat.send_message(prompt)
+    response = _send_model(chat, prompt)
 
     while True:
         model_calls += 1
@@ -190,6 +212,10 @@ def generate_response(chat: Chat, prompt: str) -> TurnResult:
                 raise RuntimeError("Gemini returned an unnamed tool")
 
             if budget_exceeded:
+                with operation(
+                    "tool.rejected", name=name if name in TOOL_REGISTRY else "unknown"
+                ) as rejected:
+                    rejected["status"] = "error"
                 result = {
                     "success": False,
                     "error": "TOOL_LIMIT_REACHED",
@@ -234,7 +260,8 @@ def generate_response(chat: Chat, prompt: str) -> TurnResult:
         tools_disabled = budget_exceeded or tool_calls_used >= MAX_TOOL_CALLS
 
         # Return every function response to Gemini in a single message.
-        response = chat.send_message(
+        response = _send_model(
+            chat,
             function_responses,
             config=create_chat_config(
                 allow_tools=not tools_disabled,

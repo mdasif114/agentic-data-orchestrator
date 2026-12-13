@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/models"
+	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/observability"
 )
 
 const currencyEndpoint = "https://api.frankfurter.dev/v2/rate"
@@ -31,7 +32,8 @@ func NewCurrencyClient() *CurrencyClient {
 	return &CurrencyClient{
 		endpoint: currencyEndpoint,
 		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout:   10 * time.Second,
+			Transport: observability.Transport{},
 		},
 	}
 }

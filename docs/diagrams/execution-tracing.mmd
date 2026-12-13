@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant UI as Browser
+    participant A as Agent
+    participant G as Gemini
+    participant B as Go
+    participant P as Provider
+    UI->>A: Chat request
+    A->>G: Recorded SDK operation
+    opt Model selects an approved tool
+        A->>A: Record dispatch and validation
+        A->>B: HTTP with W3C traceparent
+        B->>P: Recorded provider request
+        P-->>B: Response headers and data
+        B-->>A: JSON and bounded actual server spans
+    end
+    A-->>UI: Answer, metrics and trace ID
+    UI->>A: Inspect retained trace or filtered logs

@@ -19,10 +19,14 @@ const summary = (v: unknown): v is SessionSummary => object(v) && typeof v.sessi
 export const sessionDetail = (v: unknown): v is SessionDetail => summary(v) && object(v) && Array.isArray(v.turns) && v.turns.every(isTurn);
 
 async function request(path: string, method = "GET", body?: unknown): Promise<unknown> {
+  const requestId = crypto.randomUUID();
+  const start = performance.now();
+  console.info(JSON.stringify({ service: "frontend", operation: "http.start", request_id: requestId, method, route: path.split("?")[0] }));
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await fetch(path, { method, headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      const response = await fetch(path, { method, headers: { "X-Request-ID": requestId, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
         body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(method === "POST" ? 100_000 : 10_000) });
+      console.info(JSON.stringify({ service: "frontend", operation: "http.complete", request_id: requestId, trace_id: response.headers.get("X-Trace-ID"), status_code: response.status, duration_ms: performance.now()-start }));
       if (response.status === 204) return null;
       const data: unknown = await response.json();
       if (!response.ok) {
@@ -34,6 +38,7 @@ async function request(path: string, method = "GET", body?: unknown): Promise<un
       }
       return data;
     } catch (error) {
+      console.info(JSON.stringify({ service: "frontend", operation: "http.failure", request_id: requestId, attempt, duration_ms: performance.now()-start }));
       if (method === "GET" && attempt === 0 && !(error instanceof ApiError)) continue;
       if (error instanceof ApiError) throw error;
       throw new Error(method === "POST" ? "Connection lost or timed out. The turn may have completed. Refresh history before resubmitting." : "Unable to read the agent service.");

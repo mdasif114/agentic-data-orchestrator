@@ -167,3 +167,7 @@ Docker runs this application with one Uvicorn worker on internal port 8010,
 BACKEND_BASE_URL=http://backend:8080 and a server-only key. See
 [Compose startup](../docs/local-startup.md). Health checks indicate process
 liveness, not upstream Gemini availability.
+
+The API and CLI now record actual operation spans and safe JSON logs. See
+[observability](../docs/observability.md) for trace/log endpoints, redaction and
+bounded in-memory retention. Model prompts and private reasoning are excluded.

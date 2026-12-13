@@ -16,6 +16,7 @@ from app.contracts import (
     SessionSummary,
     TurnRecord,
 )
+from app.observability import ExecutionStore, operation, recording
 from app.trace import TraceContext, trace_scope
 from app.turn import Conversation, TurnFailure, elapsed_ms
 
@@ -58,6 +59,7 @@ class SessionStore:
     ):
         if max_sessions < 1 or idle_ttl <= 0 or max_turns < 1:
             raise ValueError("Session limits must be positive.")
+        self.execution = ExecutionStore()
         self._factory = factory
         self._max_sessions = max_sessions
         self._idle_ttl = idle_ttl
@@ -76,6 +78,7 @@ class SessionStore:
         ]
         for key in expired:
             del self._sessions[key]
+            self.execution.delete_session(key)
 
     @staticmethod
     def _missing() -> ApiError:
@@ -130,6 +133,7 @@ class SessionStore:
     def delete(self, session_id: UUID) -> None:
         with self.access(session_id) as session, self._lock:
             del self._sessions[session.session_id]
+            self.execution.delete_session(session.session_id)
 
     def chat(self, request: ChatRequest) -> ChatResponse:
         with self.access(request.session_id) as session:
@@ -149,7 +153,11 @@ class SessionStore:
             started_at = datetime.now(UTC)
             start = perf_counter()
             try:
-                with trace_scope(context):
+                with (
+                    trace_scope(context),
+                    recording(self.execution),
+                    operation("turn", code_location="app.sessions:chat"),
+                ):
                     result = session.conversation.run(request.message)
             except TurnFailure as exc:
                 error = ApiError(exc.status, exc.code, str(exc), **ids)

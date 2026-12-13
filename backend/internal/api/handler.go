@@ -4,7 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
+	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/observability"
+	"log/slog"
 	"math"
 	"net/http"
 	"strconv"
@@ -41,7 +42,7 @@ func NewHandler(weather WeatherProvider, locations LocationProvider, currency Cu
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "route_not_found", "Route not found")
 	})
-	return mux
+	return observability.Middleware(mux)
 }
 
 func getOnly(next http.HandlerFunc) http.HandlerFunc {
@@ -141,7 +142,7 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 func writeJSON(w http.ResponseWriter, status int, value any) {
 	body, err := json.Marshal(value)
 	if err != nil {
-		log.Printf("encode response: %v", err)
+		slog.Error("response_encode_failed")
 		status = http.StatusInternalServerError
 		body = []byte(`{"code":"internal_error","message":"Could not encode response"}`)
 	}
@@ -161,7 +162,7 @@ func handleProviderError(w http.ResponseWriter, err error) {
 	case errors.Is(err, clients.ErrInvalidCurrency), errors.Is(err, clients.ErrInvalidAmount):
 		writeError(w, http.StatusBadRequest, "invalid_input", "Invalid currency or amount")
 	default:
-		log.Printf("provider error: %v", err)
+		slog.Warn("provider_request_failed")
 		writeError(w, http.StatusBadGateway, "upstream_error", "Data provider request failed")
 	}
 }

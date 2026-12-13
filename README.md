@@ -345,3 +345,6 @@ port conflict, run it with `LISTEN_ADDR=127.0.0.1:8090` and configure
 See [local startup](docs/local-startup.md). Configure the root `.env` from
 `.env.example`, then run `docker compose up --build -d` and open
 http://localhost:3000. Only the agent receives Gemini credentials.
+
+Execution instrumentation and log/trace API limits are documented in
+[observability](docs/observability.md). Paths reflect recorded operations only.
