@@ -57,9 +57,7 @@ def client():
 
 
 def send(client, message, session_id=None):
-    return client.post(
-        "/api/chat", json={"message": message, "session_id": session_id}
-    )
+    return client.post("/api/chat", json={"message": message, "session_id": session_id})
 
 
 def test_health(client):
@@ -158,9 +156,12 @@ def test_failed_first_turn_is_retrievable(client):
     response = send(client, "fail")
     assert response.status_code == 502
     error = response.json()
-    assert client.get(f"/api/sessions/{error['session_id']}").json()["turns"][0][
-        "trace_id"
-    ] == error["trace_id"]
+    assert (
+        client.get(f"/api/sessions/{error['session_id']}").json()["turns"][0][
+            "trace_id"
+        ]
+        == error["trace_id"]
+    )
 
 
 def test_session_and_turn_limits():

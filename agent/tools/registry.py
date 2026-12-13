@@ -48,7 +48,7 @@ def execute_tool(name: str, arguments: dict) -> dict:
     try:
         return tool(**arguments)
 
-    except Exception:
+    except Exception:  # noqa: BLE001 — sanitise errors at the adapter boundary
         logger.error("Tool execution failed: %s", name)
 
         return {

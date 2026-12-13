@@ -1,0 +1,8 @@
+.selector-panel { display: grid; gap: 8px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.tab { padding: 10px 15px; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; }
+.tab.active { color: var(--color-forest); border-color: var(--color-forest); font-weight: 650; }
+.prompt-preview { background: var(--color-mint); padding: 12px; border-radius: 9px; font-size: 14px; margin-top: 12px; overflow-wrap: anywhere; }
+.tool-list { display: grid; gap: 8px; margin: 12px 0; }
+.tool-list li { display: flex; justify-content: space-between; gap: 8px; padding: 10px; background: #F7F8F3; border-radius: 7px; align-items: center; }
+.json-view { background: #26352D; color: #E3EDE3; border-radius: 9px; padding: 15px; font-size: 12px; overflow: auto; line-height: 1.6; margin-top: 12px; }

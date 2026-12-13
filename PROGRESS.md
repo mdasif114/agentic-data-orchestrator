@@ -139,10 +139,10 @@ Status: Implemented
 
 ## Next milestones
 
-Status: REST API implementation pending local acceptance checks. No UI implementation has started.
+Status: REST API merged (0f7c8a8); dependency lock repaired and automated Python/Go checks pass. Live Gemini acceptance remains pending. At the project owner's request, the demo-only React UI foundation is being implemented independently; this does not certify the REST API.
 
-1. **Agent REST API, Structured Responses and Trace Context (current).** Shared turn execution, typed metrics, FastAPI routes, isolated sessions and trace IDs are implemented in the proposed change. See [REST API verification](docs/agent-rest-api.md); mark complete only after the full local checks pass.
-2. React UI foundation: Sage & Calm Minimalism, reusable layout, chat and navigation.
+1. **Agent REST API, Structured Responses and Trace Context.** Merged; dependency lock, automated regressions and HTTP smoke verified; live Gemini acceptance pending. See [REST API verification](docs/agent-rest-api.md).
+2. **React UI foundation (current).** Five independent feature modules, shared theme/contracts, responsive navigation, four demo scenarios, trace-linked views, component/unit tests and import boundary guard. npm install, lockfile, typecheck, tests, build and manual browser verification are pending. See [frontend guide](frontend/README.md).
 3. Interactive chat: real API integration, history, errors and per-message execution links.
 4. Docker Compose: frontend, agent, Go backend, health checks and configurable bind addresses.
 5. Structured observability: Python logging, Go slog, W3C trace context, OpenTelemetry spans and bounded local storage.
@@ -150,4 +150,68 @@ Status: REST API implementation pending local acceptance checks. No UI implement
 7. Live events via SSE and dashboard metrics.
 8. MCP, LangGraph, RAG, human approval and evaluations when justified.
 
-See [developer console design](docs/developer-console.md) for scope, acceptance criteria and planned contracts. The next milestone is intentionally API-first; keep the CLI working and do not implement later milestones prematurely.
+See [developer console design](docs/developer-console.md) for scope, acceptance criteria and planned contracts. Do not implement real chat integration or Docker until the API and frontend acceptance checks have passed. Keep the existing CLI working.
+
+## 2026-12-13: REST API acceptance repair
+
+Baseline: `0f7c8a8` matched `origin/main`, with a clean working tree.
+Reviewed existing documentation and code before changes. Added root AGENTS.md
+and [the incremental implementation checklist](docs/implementation-checklist.md).
+
+- Repaired stale uv lockfile and requirements export for the declared FastAPI
+  and Uvicorn dependencies, retaining all previously locked package versions.
+- Fixed lint/format failures; documented intentional broad exception boundaries
+  that sanitise SDK/tool errors and preserve conversation rollback.
+- Python 3.12.14: locked install passed, 69 tests passed; Ruff lint and formatting
+  passed for 25 files.
+- Go 1.27.4: all package tests and `go vet ./...` passed.
+- Running Uvicorn: health, OpenAPI, Swagger page, empty sessions and invalid
+  request checks passed with a placeholder key. No model request was made.
+- Updated service guides and Mermaid diagrams to show the implemented FastAPI
+  and in-memory sessions while retaining planned labels for later components.
+
+Status: API milestone still open. Real Gemini chat, clarification, weather and
+currency, live session lifecycle and CLI acceptance need server-side credentials.
+No Gemini key is configured. Mocked tests are not live-provider verification.
+Existing demo frontend foundation on feature/react-developer-console remains under verification;
+live integration, Compose, distributed tracing and monitoring remain pending;
+no unverified milestone is marked complete.
+
+Live Go HTTP smoke on 2026-12-13: health, Dublin locations, coordinate weather
+and USD/EUR currency returned 200 using the real external data providers.
+This verifies Go provider integration, not Gemini tool selection.
+
+## 2026-12-13: live acceptance and demo foundation verification
+
+Supersedes the earlier missing-credential blocker. Server-side settings were
+configured without exposing the key. gemini-3.5-flash-lite passed live general
+chat, memory/isolation, missing-city clarification, explicit Dublin location
+selection/weather and currency checks. HTTP history, trace IDs and deletion
+passed; live CLI response/history/reset/metrics/exit passed. One currency turn
+returned a safe 502 upstream failure; fresh bounded SDK and HTTP checks passed.
+Rollback and failure semantics remain covered by automated tests.
+
+Cloud's config server occupied port 8080. Added LISTEN_ADDR to the Go server,
+preserving its default. Tested on 8090 with the matching agent BACKEND_BASE_URL;
+Go tests, vet and build passed. No system service was stopped.
+
+Frontend dependencies are locked. Reproducible install, boundary checks,
+TypeScript, 12 tests and production build passed. Headless Chromium verified
+five pages, turn-specific Flow/Logs/back links, 390px mobile navigation, page
+overflow and keyboard skip navigation; no browser errors or API/provider calls.
+Desktop/mobile screenshots were visually inspected. This is a smoke check,
+not a complete accessibility audit.
+
+API local acceptance passes; the existing demo UI foundation is verified.
+Live frontend integration, full accessibility/desktop collapse, Compose,
+correlated observability, event-derived explorer and measured monitoring remain
+pending. Demo fixtures are not real logs, metrics or execution traces.
+
+## Feature: live chat and isolated conversations
+
+Replaced the runtime demo adapter with FastAPI session listing/detail/chat/deletion.
+Added validated response contracts, bounded read retries, request timeouts, safe
+transport errors and no automatic submission retries. Added the conversations
+feature, desktop sidebar collapse, and existing mobile navigation/Markdown/metrics.
+Vite proxies same-origin API requests to the local agent. Explorer/monitoring
+remain summary views until instrumentation; no runtime fixtures remain.

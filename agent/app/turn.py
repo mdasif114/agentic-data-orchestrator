@@ -83,7 +83,7 @@ class Conversation:
                 update={"duration_ms": elapsed_ms(start)}
             )
             result = result.model_copy(update={"metadata": metadata})
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — roll back and sanitise SDK failures
             # No exception text, prompt or provider response enters the error.
             if _is_timeout(exc):
                 raise TurnFailure(

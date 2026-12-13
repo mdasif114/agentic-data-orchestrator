@@ -11,6 +11,8 @@ flowchart LR
         REG <--> WT
         REG <--> CT
     end
+    HTTP[FastAPI adapter] <--> SESS[Isolated in-memory sessions]
+    SESS <--> CORE
     CLI <--> CORE
     CORE <-->|Prompt, function requests and results| LLM[Gemini API]
     subgraph Backend[Go backend - implemented]
@@ -29,5 +31,5 @@ flowchart LR
     FX <--> FF[Frankfurter]
     classDef implemented fill:#e3ede3,stroke:#355e48,color:#26352d
     classDef external fill:#f7f8f3,stroke:#65756a,color:#26352d
-    class CLI,CORE,MEM,REG,WT,CT,API,GEO,WX,FX implemented
+    class HTTP,SESS,CLI,CORE,MEM,REG,WT,CT,API,GEO,WX,FX implemented
     class LLM,OM,OW,FF external

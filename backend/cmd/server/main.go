@@ -19,7 +19,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	handler := api.NewHandler(clients.NewWeatherClient(), clients.NewGeocodingClient(), clients.NewCurrencyClient())
-	listener, err := net.Listen("tcp", "127.0.0.1:8080")
+	address := os.Getenv("LISTEN_ADDR")
+	if address == "" {
+		address = "127.0.0.1:8080"
+	}
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		log.Fatal(err)
 	}

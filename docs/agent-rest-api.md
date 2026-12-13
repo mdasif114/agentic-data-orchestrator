@@ -1,23 +1,24 @@
 # Agent REST API: implementation and acceptance
 
-Baseline: `680116dc4ea7b12823b9879d839089848817b019` on `main`.
-Status: implementation proposed; full local verification required before React or Docker.
+Baseline reviewed: `0f7c8a8` on `origin/main` (2026-12-13).
+Status: local acceptance passed on 2026-12-13 with gemini-3.5-flash-lite; one transient upstream failure was observed and returned safely.
+See [implementation checklist](implementation-checklist.md) for the current gate.
 
 ## Setup
 
-Check out `feature/agent-rest-api` and inspect the commit diff.
-FastAPI and Uvicorn are declared in `pyproject.toml`. The lockfile and requirements export must be regenerated locally because the locked SDK was unavailable in the implementation environment. From `agent/`, run:
+FastAPI and Uvicorn are declared and locked. From `agent/`, run:
 
 ```bash
-uv sync
-uv export --no-dev --no-hashes --no-emit-project --output-file requirements.txt
-uv run ruff format .
+uv sync --locked
+uv run python -m pytest -v
 uv run ruff check .
 uv run ruff format --check .
-uv run python -m pytest -v
 ```
 
-Commit the updated `uv.lock` and exported `requirements.txt` before merging the API branch. Review the dependency diff; do not upgrade unrelated dependencies intentionally. Use the existing `.env` settings and a valid Gemini API key.
+When intentionally changing dependencies, regenerate `uv.lock` with `uv lock`
+and export with `uv export --locked --no-dev --no-hashes --no-emit-project --output-file requirements.txt`.
+Do not upgrade unrelated packages. Configure a valid Gemini key and a model
+available to your account using the existing server-side settings.
 
 In another terminal, from `backend/`:
 
@@ -68,4 +69,34 @@ Defaults: 32 sessions, 50 recorded turns per session (including failures), 30 mi
 - Inspect logs and responses: no API keys, raw tool arguments or raw provider exception messages should be emitted by the application. Do not enable verbose SDK/HTTP logging with real credentials.
 - Keep the API on loopback. Authentication, authorisation, CORS allowlisting, rate limiting, body size limits, retention and stronger resource bounds are required before exposing it beyond local development.
 
-The standalone API/session tests were exercised against a local environment with Python 3.13.5, FastAPI 0.128.2, Pydantic 2.13.5 and HTTPX 0.28.1: 18 passed. The repository's locked Gemini SDK and Go 1.27.4 toolchain were unavailable, so SDK-dependent tests, full regression checks and live provider checks are still required. Ruff was unavailable; format and lint locally as shown above. Do not advance to the frontend until all checks pass.
+## Verification on 2026-12-13
+
+- Python 3.12.14, repository-locked dependencies: 69 tests passed.
+- `uv sync --locked`, Ruff lint and format checks passed (25 files).
+- Lock/export repair added only FastAPI, Uvicorn and their missing dependencies;
+  all previously locked package versions were retained.
+- A running Uvicorn process passed HTTP checks for health, OpenAPI, Swagger page,
+  empty sessions and invalid-message errors. This used a placeholder credential
+  with no provider requests, so it does not verify Gemini connectivity.
+- Mocked tests cover session lifecycle/isolation/concurrency/expiry, trace context,
+  failures and rollback, bounded tools and CLI history/reset/metrics.
+- Go 1.27.4: `go test ./...` and `go vet ./...` passed for all packages.
+- Real Gemini HTTP checks passed: general chat, session memory and isolation,
+  missing-city clarification, Dublin location selection followed by successful
+  weather, currency conversion, history, trace/message IDs and deletion.
+- Live CLI checks passed: model response, history, reset, metrics and exit.
+  Failure rollback remains verified by deterministic tests.
+- One currency request returned a sanitized 502 UPSTREAM_FAILURE; a separate
+  bounded diagnostic request and a fresh HTTP acceptance request succeeded.
+  Provider availability is not guaranteed by this acceptance run.
+- Go `LISTEN_ADDR` now defaults to `127.0.0.1:8080` but supports an alternate
+  address. Live tests used `127.0.0.1:8090` because Cloud reserves port 8080;
+  the agent used the matching BACKEND_BASE_URL. No system service was stopped.
+
+The API local acceptance gate passes. The selected branch contains a verified
+independent demo frontend foundation; live browser integration, Docker, event
+storage and distributed tracing remain later milestones.
+
+Live Go HTTP smoke on 2026-12-13: health, Dublin locations, coordinate weather
+and USD/EUR currency returned 200 using the real external data providers.
+This verifies Go provider integration, not Gemini tool selection.

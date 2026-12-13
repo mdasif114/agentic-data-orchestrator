@@ -6,9 +6,7 @@ from app.turn import TurnMetadata, TurnResult
 
 
 def test_cli_preserves_chat_reset_history_and_metrics(monkeypatch, capsys):
-    inputs = iter(
-        ["hello", "history", "fail", "history", "reset", "history", "exit"]
-    )
+    inputs = iter(["hello", "history", "fail", "history", "reset", "history", "exit"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
     client = MagicMock()
     client.__enter__.return_value = client

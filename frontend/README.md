@@ -1,0 +1,35 @@
+# React Developer Console
+
+React/TypeScript/Vite/Tailwind, Sage palette, Inter/JetBrains Mono and Lucide icons.
+The browser now calls FastAPI; there are no runtime fixture conversations or metrics.
+
+```sh
+npm ci
+npm run dev
+npm run check
+```
+
+Open http://localhost:3000. Start the agent separately on 8010, or set
+AGENT_API_URL for Vite's same-origin `/api` proxy. No CORS wildcard is needed.
+For a Cloud preview, set `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` to its exact
+hostname and run with `--host 0.0.0.0`. This does not grant portal permissions.
+
+Features own their internals and import shared code only. App composes feature
+entry points; the boundary guard checks relative imports. Conversations owns
+session loading/submission/deletion, shared/api owns HTTP validation/timeouts.
+
+Chat supports server history, isolated sessions, Markdown (raw HTML disabled),
+nullable metrics, per-turn Flow/Logs links, delete/new chat and responsive navigation.
+GET transport failures retry once. POST never retries: after a connection loss,
+refresh history before submitting again, because the server may have completed it.
+The UI serializes submissions; the API still serializes each session independently.
+Server sessions expire and vanish on restart; there is no browser/database persistence.
+
+Routes: /chat, /chat/:sessionId, /explorer/:messageId?tab=overview|flow|logs|json,
+/architecture, /logs and /dashboard. Explorer and monitoring are summary-only until
+instrumentation lands. Service health and unavailable operation details are labelled.
+
+Tests cover API contract rejection, bounded retries, error privacy, submission,
+history hydration, deletion, navigation and nullable metrics. Run `npm run check`
+for boundaries, TypeScript, unit/component tests and production build. Browser
+smoke checks supplement tests; no complete accessibility certification is claimed.

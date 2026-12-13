@@ -128,9 +128,8 @@ class SessionStore:
             )
 
     def delete(self, session_id: UUID) -> None:
-        with self.access(session_id) as session:
-            with self._lock:
-                del self._sessions[session.session_id]
+        with self.access(session_id) as session, self._lock:
+            del self._sessions[session.session_id]
 
     def chat(self, request: ChatRequest) -> ChatResponse:
         with self.access(request.session_id) as session:
