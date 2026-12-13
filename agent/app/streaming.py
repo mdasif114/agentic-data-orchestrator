@@ -26,7 +26,13 @@ class StreamRunner:
 
 
 def install_streaming(app):
-    @app.post("/api/chat/events")
+    @app.post(
+        "/api/chat/events",
+        response_class=StreamingResponse,
+        responses={
+            200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}}
+        },
+    )
     def events(body: ChatRequest, request: Request):
         runner = request.app.state.runs
         if not runner.slots.acquire(blocking=False):

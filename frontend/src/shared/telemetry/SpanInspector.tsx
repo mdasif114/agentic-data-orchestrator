@@ -19,6 +19,17 @@ export function SpanInspector({ span }: { span?: Span }) {
             Allowlisted request/response fields only. Prompts, provider
             reasoning and credentials are excluded.
           </p>
+          {!("request" in span.attributes) && (
+            <p className="muted">Request payload: excluded or unavailable.</p>
+          )}
+          {!("response" in span.attributes) && (
+            <p className="muted">Response payload: excluded or unavailable.</p>
+          )}
+          {!("code_location" in span.attributes) && (
+            <p className="muted">
+              Code location: unavailable for this operation.
+            </p>
+          )}
           <pre className="json-view">
             {JSON.stringify(span.attributes, null, 2)}
           </pre>

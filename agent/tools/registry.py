@@ -1,12 +1,8 @@
-import logging
 from inspect import signature
 
 from app.observability import operation
 from tools.currency import convert_currency
 from tools.weather import get_current_weather
-
-logger = logging.getLogger(__name__)
-
 
 # Register the functions that the agent is allowed to execute.
 TOOL_REGISTRY = {
@@ -17,7 +13,12 @@ TOOL_REGISTRY = {
 
 def execute_tool(name: str, arguments: dict) -> dict:
     safe_name = name if name in TOOL_REGISTRY else "unknown"
-    with operation("tool.dispatch", name=safe_name, request=arguments) as span:
+    with operation(
+        "tool.dispatch",
+        name=safe_name,
+        request=arguments,
+        code_location="tools.registry:execute_tool",
+    ) as span:
         result = _execute_tool(name, arguments)
         span["attributes"]["response"] = result
         span["status"] = "success" if result.get("success") is True else "error"
@@ -45,7 +46,9 @@ def _execute_tool(name: str, arguments: dict) -> dict:
 
     # Validate required and unexpected function arguments.
     try:
-        with operation("tool.validate", name=name):
+        with operation(
+            "tool.validate", name=name, code_location="tools.registry:_execute_tool"
+        ):
             signature(tool).bind(**arguments)
 
     except TypeError:
@@ -63,8 +66,6 @@ def _execute_tool(name: str, arguments: dict) -> dict:
             return result
 
     except Exception:  # noqa: BLE001 — sanitise errors at the adapter boundary
-        logger.error("Tool execution failed: %s", name)
-
         return {
             "success": False,
             "error": "TOOL_EXECUTION_FAILED",

@@ -37,9 +37,7 @@ export function SystemLogsPage(_: { turns: TurnRecord[] }) {
       active = false;
     };
   }, [service, level, trace, page, refresh, since]);
-  const items = (data?.items ?? []).filter(
-    (e) => !since || Date.parse(e.started_at) >= Date.parse(since),
-  );
+  const items = data?.items ?? [];
   return (
     <section className="page">
       <PageHeader
@@ -92,7 +90,7 @@ export function SystemLogsPage(_: { turns: TurnRecord[] }) {
           <input
             type="datetime-local"
             value={since}
-            onChange={(e) => setSince(e.target.value)}
+            onChange={(e) => {setSince(e.target.value);setPage(0);}}
           />
         </label>
       </div>

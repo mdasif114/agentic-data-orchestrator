@@ -67,3 +67,12 @@ Client request IDs correlate console transport events with API access logs. The
 stream also exposes the server trace ID before completion. API access duration
 measures response-header availability (not total SSE duration); the root turn span
 measures execution. Provider HTTP spans measure time to headers, not body parsing.
+
+`tool.validate` measures registry signature binding; semantic argument checks
+remain inside the approved tool and appear in its structured error outcome.
+HTTP JSON inspection records the actual allowlisted request parameters and
+response. Missing code locations or excluded payloads are labelled explicitly.
+Model prompts/reasoning are never captured. Interrupted operations are errors,
+not successful calls, and unusual exception metadata cannot mask the real failure.
+Dashboard charts order the newest 100 completed samples by actual start time;
+aggregates cover all retained measurements.

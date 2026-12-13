@@ -94,3 +94,14 @@ th, td { padding: 12px 9px; border-bottom: 1px solid var(--line); vertical-align
 th { color: var(--muted); font-weight: 600; }
 td { min-width: 90px; }
 td code { color: var(--muted); }
+
+.json-view {
+  background: #26352d;
+  color: #e3ede3;
+  border-radius: 9px;
+  padding: 15px;
+  font-size: 12px;
+  overflow: auto;
+  line-height: 1.6;
+  margin-top: 12px;
+}

@@ -1,56 +1,31 @@
-# Developer console implementation checklist
+# Developer console acceptance checklist
 
-Original main baseline reviewed: `0f7c8a8` (`origin/main`), clean checkout on 2026-12-13.
-Reviewed root and service documentation, diagram sources, backend handlers/clients,
-Python adapters, conversation service, model loop, tools and tests.
+Main baseline reviewed: 0f7c8a8. Each increment was reviewed/tested on its own
+feature branch and merged to main before the next feature started.
 
-## 1. REST API acceptance — local checks passed
+- [x] REST API: locked dependencies, shared CLI/API conversation execution,
+  isolated sessions, typed results, safe errors, trace identities and rollback.
+- [x] React/TypeScript/Vite modular monolith with independent feature boundaries.
+- [x] Sage & Calm responsive theme, reusable UI, Markdown, desktop/mobile sidebar,
+  keyboard controls, visible focus and automated WCAG A/AA accessibility checks.
+- [x] Real chat/history/sessions/deletion, actual nullable metrics and turn links.
+- [x] Docker Compose, private service networking, health/startup dependencies,
+  server-only credentials and the single-command startup path.
+- [x] E2E structured logs, native W3C cross-service trace correlation, actual
+  model/tool/HTTP/provider measurements, redaction and bounded retention.
+- [x] Actual React Flow architecture, timeline, selectable tool/HTTP JSON,
+  redacted export and filtered/paginated system logs.
+- [x] Bounded fetch/SSE execution events, early IDs, explicit queue gaps and
+  safe disconnect recovery; no automatic duplicate submissions.
+- [x] Measured Recharts dashboard: retained counts, errors, active turns,
+  percentiles, model/tool usage, nullable reported tokens and actual liveness.
+- [x] Documentation and Mermaid diagrams describe current behavior.
 
-- [x] Inspect latest remote revision and existing API/session implementation.
-- [x] Run baseline Python suite: 69 passed.
-- [x] Regenerate missing FastAPI/Uvicorn lock entries and requirements export;
-      existing locked package versions unchanged.
-- [x] Resolve lint/format failures and rerun locked Python checks.
-- [x] Run Go regression suite using Go 1.27.4.
-- [x] Exercise HTTP health and OpenAPI contracts over a running server.
-- [x] Verify real Gemini general chat, clarification, weather and currency.
-- [x] Verify live session lifecycle and CLI behavior with configured credentials.
+Verification evidence and practical limitations are in PROGRESS.md and
+local-startup.md. Automated accessibility checks are not full certification.
+Provider availability is not guaranteed. Costs and Gemini health remain explicitly
+unavailable; metrics are retained-window measurements, not lifetime totals.
 
-Python: 69 passed; Ruff lint/format passed; Go 1.27.4: all packages passed
-`go test ./...` and `go vet ./...`. Live Uvicorn health/OpenAPI/validation
-smoke passed with a placeholder key and no model calls.
-
-Live acceptance passed with the server-side configured model gemini-3.5-flash-lite:
-general chat, memory/isolation, clarification, explicit Dublin selection/weather,
-currency, session history/deletion, trace IDs and CLI history/reset/metrics/exit.
-One transient currency failure returned a safe 502; fresh bounded checks passed.
-See docs/agent-rest-api.md for the practical limits of this verification.
-
-## Subsequent milestones
-
-- [x] 2. Existing React/TypeScript/Vite demo foundation verified: lockfile,
-      12 tests, typecheck, boundary guard, build and Chromium smoke checks.
-- [ ] 3. Sage responsive theme and mobile navigation verified; full keyboard,
-      accessibility audit and desktop sidebar collapse remain to complete.
-- [x] 4. Real FastAPI chat, isolated sessions/history, Markdown, honest metrics,
-      per-message Flow/Logs links and error handling.
-- [x] 5. Compose single-command build/start, health checks, private service network,
-      configurable binding and server-side credentials.
-- [x] 6. Structured Python/Go logging, W3C propagation, actual spans, secret
-      redaction, bounded local retention and explicit Go event ingestion.
-- [x] 7. Event-derived React Flow architecture, timeline, tool and JSON inspection.
-- [x] 8. Live execution delivery and Recharts dashboards of measured metrics.
-
-Each milestone requires significant-module tests, acceptance results, accurate
-service docs and diagrams, and a descriptive incremental commit.
-
-## Selected feature branch
-
-The user selected `feature/react-developer-console` at `6e85b06`. It already
-contains a modular React demo foundation. Preserve and verify that work before
-real REST integration. Its fixture metrics are illustrative and must never be
-reported as real monitoring. Root docs record the earlier owner-authorised
-independent foundation work. No frontend packages were previously locked.
-
-Headless Chromium and desktop/mobile screenshot review passed for the existing
-demo foundation. This does not certify real monitoring or live browser chat.
+Out of scope: public/multi-tenant deployment, authentication, durable storage,
+OTLP export/collector infrastructure, MCP, LangGraph, RAG and multiple agents.
+These are not unfinished console features and are not represented as implemented.

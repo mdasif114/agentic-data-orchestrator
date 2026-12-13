@@ -1,48 +1,37 @@
 sequenceDiagram
-    autonumber
     actor U as User
-    participant R as React console (planned)
+    participant R as React
     participant A as FastAPI
-    participant S as Session store
-    participant P as Python agent
+    participant S as Isolated session
+    participant P as Shared Conversation service
     participant G as Gemini
-    participant B as Go API
-    participant E as External data provider
-    participant O as Trace store (planned)
-    U->>R: Submit question
-    R->>A: POST /api/chat (session_id, message)
-    A->>S: Resolve or create session, lock turn
-    A->>P: Run turn with message and trace context
-    P->>G: Prompt and context
-    loop While model requests tools within budget
+    participant B as Go backend
+    participant O as Bounded execution records
+    U->>R: Send message
+    R->>A: POST chat/events (no automatic retry)
+    A->>S: Resolve and lock session with bounded wait
+    S->>P: Copy committed history, set IDs and trace scope
+    A-->>R: SSE identity and actual operation starts
+    P->>G: Recorded model request
+    loop Approved requests within tool budget
         G-->>P: Function request
-        P->>P: Enforce budget and validate arguments
-        opt Valid tool requiring backend
-            P->>B: HTTP request with traceparent
-            B->>E: Provider request
-            E-->>B: Data or error
-            B-->>P: Structured response
-            B-->>O: Correlated span and logs (later instrumentation)
+        P->>P: Record dispatch and validation
+        opt Tool needs backend
+            P->>B: HTTP with traceparent
+            B-->>P: JSON plus actual Go/provider measurements
         end
-        P->>G: Function response(s)
+        P->>G: Function result
+        P->>O: Retain redacted measurements
+        A-->>R: Actual span completions
     end
-    G-->>P: Final response
-    alt Successful turn
-        P-->>A: Typed response and metrics
-        A->>S: Commit turn and release lock
-        A-->>R: Response with session, message and trace IDs
-    else Failed turn
-        P-->>A: Error
-        A->>S: Restore snapshot and release lock
-        A-->>R: Sanitised structured error with trace ID
+    alt Nonempty final answer
+        G-->>P: Final response and reported usage
+        P->>S: Commit history and successful turn
+        A-->>R: SSE result with metrics and IDs
+    else Model or execution failure
+        P->>S: Discard working history, retain failed turn
+        A-->>R: Sanitized SSE error and IDs
     end
-    A-->>O: Store trace summary (detailed spans in later milestone)
-    R-->>U: Display result or error
-    opt Inspect recorded request (later explorer)
-        U->>R: Click Flow or Logs beside message
-        R->>A: GET /api/traces/TRACE_ID
-        A->>O: Retrieve authorised trace
-        O-->>A: Spans and events
-        A-->>R: Sanitised trace data
-        R-->>U: Actual architecture path and timeline
-    end
+    R->>A: Inspect trace/logs or poll metrics
+    A->>O: Read retained records
+    O-->>R: Actual data or explicit unavailable/partial state

@@ -23,7 +23,7 @@ function Recorded({ id }: { id?: string }) {
 }
 export function ArchitecturePage({ turns }: { turns: TurnRecord[] }) {
   const [chosen, setChosen] = useState("");
-  const id = chosen || turns[0]?.trace_id;
+  const id = turns.some(t => t.trace_id === chosen) ? chosen : turns[0]?.trace_id;
   return (
     <section className="page">
       <PageHeader

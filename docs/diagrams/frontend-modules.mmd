@@ -1,16 +1,15 @@
 flowchart TD
-    APP["Application shell and routing"] --> CHAT["Chat"]
-    APP --> EXP["Execution Explorer"]
-    APP --> ARCH["Architecture"]
-    APP --> LOGS["System Logs"]
-    APP --> DASH["Dashboard"]
-    CHAT --> SHARED["Shared contracts, UI, theme"]
-    EXP --> SHARED
+    APP[App shell and lazy route composition] --> CHAT[Chat]
+    APP --> CONV[Conversations state]
+    APP --> EXP[Execution Explorer]
+    APP --> ARCH[Architecture]
+    APP --> LOGS[System Logs]
+    APP --> DASH[Dashboard]
+    CONV --> CLIENT[Shared validated REST and SSE client]
+    EXP --> SHARED[Shared contracts, telemetry, UI and theme]
     ARCH --> SHARED
     LOGS --> SHARED
     DASH --> SHARED
-    APP --> CONV["Conversations feature"]
-    CONV --> API["Shared validated REST client"]
-    API --> AGENT["Python agent"]
-    AGENT --> GO["Go backend"]
-    AGENT --> GEMINI["Gemini"]
+    CHAT --> SHARED
+    SHARED --> CLIENT
+    CLIENT --> API[FastAPI]

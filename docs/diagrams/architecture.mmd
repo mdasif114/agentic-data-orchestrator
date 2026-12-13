@@ -1,35 +1,16 @@
 flowchart LR
-    U([User]) <--> CLI[Python CLI]
-    subgraph Agent[Python agent - implemented]
-        CORE[Manual bounded agent loop]
-        MEM[Gemini chat history]
-        REG[Allowlisted tool registry]
-        WT[Weather tool]
-        CT[Currency tool]
-        CORE <--> MEM
-        CORE <--> REG
-        REG <--> WT
-        REG <--> CT
-    end
-    HTTP[FastAPI adapter] <--> SESS[Isolated in-memory sessions]
-    SESS <--> CORE
-    CLI <--> CORE
-    CORE <-->|Prompt, function requests and results| LLM[Gemini API]
-    subgraph Backend[Go backend - implemented]
-        API[HTTP API]
-        GEO[Geocoding client]
-        WX[Weather client]
-        FX[Currency client]
-        API <--> GEO
-        API <--> WX
-        API <--> FX
-    end
-    WT <-->|Locations then weather| API
-    CT <-->|Currency| API
-    GEO <--> OM[Open-Meteo geocoding]
-    WX <--> OW[Open-Meteo weather]
-    FX <--> FF[Frankfurter]
-    classDef implemented fill:#e3ede3,stroke:#355e48,color:#26352d
-    classDef external fill:#f7f8f3,stroke:#65756a,color:#26352d
-    class HTTP,SESS,CLI,CORE,MEM,REG,WT,CT,API,GEO,WX,FX implemented
-    class LLM,OM,OW,FF external
+    User --> UI[React console]
+    UI -->|REST and fetch SSE via same-origin proxy| API[FastAPI adapter]
+    CLI[Terminal CLI] --> Core[Shared Python Conversation service]
+    API --> Sessions[Bounded isolated sessions]
+    Sessions --> Core
+    Core <--> Gemini[Gemini API]
+    Core --> Registry[Approved tool registry and validation]
+    Registry --> Tools[Weather and currency tools]
+    Tools -->|HTTP and W3C traceparent| Go[Go REST API]
+    Go --> OpenMeteo[Open-Meteo weather and geocoding]
+    Go --> Frankfurter[Frankfurter rates]
+    Go -->|Bounded actual server spans| Records[In-memory execution records]
+    Core --> Records
+    API --> Records
+    Records -->|Trace, log and measured metric APIs| UI

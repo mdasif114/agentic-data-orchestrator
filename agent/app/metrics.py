@@ -55,7 +55,7 @@ def summarize(store):
                 "duration_ms": e["duration_ms"],
                 "status": e["status"],
             }
-            for e in turns[-100:]
+            for e in sorted(turns, key=lambda event: event["started_at"])[-100:]
         ],
     }
 

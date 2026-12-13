@@ -35,3 +35,4 @@
 @media (min-width: 681px) { .workspace-collapsed { grid-template-columns: minmax(0, 1fr); } .workspace-collapsed .sidebar { display: none; } }
 
 @media (max-width: 680px) { .desktop-menu { display: none; } }
+.conversation-active small { color: #355E48; }
