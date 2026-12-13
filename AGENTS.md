@@ -67,6 +67,10 @@ The API milestone requires passing locked Python tests/lint/format, Go regressio
 tests, real service chat/clarification/weather/currency checks, session lifecycle,
 trace IDs, structured errors, and CLI history/reset/rollback. See
 `docs/agent-rest-api.md`. Keep the API local and single-worker.
+The selected feature branch already contains a demo UI foundation authorised
+independently in its existing documentation. Verify it without treating fixtures
+as measured activity. Live integration still requires API acceptance.
+
 Later milestones require tested UI session isolation and API failure handling,
 server-only Gemini credentials, healthy Compose networking, actual correlated
 execution events, bounded retention and measured dashboards. Never fabricate data

@@ -72,7 +72,7 @@ def create_app(
     async def unexpected_error(request: Request, call_next):
         try:
             return await call_next(request)
-        except Exception:
+        except Exception:  # noqa: BLE001 — sanitise errors at the adapter boundary
             # Avoid returning or logging raw exception text or request payloads.
             return _error(
                 500, ErrorResponse(code="INTERNAL_ERROR", message="Unexpected error.")

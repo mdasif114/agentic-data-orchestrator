@@ -1,6 +1,6 @@
 # Developer console implementation checklist
 
-Baseline reviewed: `0f7c8a8` (`origin/main`), clean checkout on 2026-12-13.
+Original main baseline reviewed: `0f7c8a8` (`origin/main`), clean checkout on 2026-12-13.
 Reviewed root and service documentation, diagram sources, backend handlers/clients,
 Python adapters, conversation service, model loop, tools and tests.
 
@@ -39,3 +39,11 @@ Do not advance past this gate until remaining checks pass.
 
 Each milestone requires significant-module tests, acceptance results, accurate
 service docs and diagrams, and a descriptive incremental commit.
+
+## Selected feature branch
+
+The user selected `feature/react-developer-console` at `6e85b06`. It already
+contains a modular React demo foundation. Preserve and verify that work before
+real REST integration. Its fixture metrics are illustrative and must never be
+reported as real monitoring. Root docs record the earlier owner-authorised
+independent foundation work. No frontend packages were previously locked.

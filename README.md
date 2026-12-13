@@ -316,8 +316,10 @@ These measurements were taken using different prompts and are not a controlled b
 
 ## Next milestone and developer console
 
-**Current implementation milestone: Modular React UI Foundation.** The REST API is merged but its local acceptance and dependency lock refresh remain unverified. The frontend foundation uses demo data only. See [frontend setup and acceptance](frontend/README.md), [module boundaries](docs/diagrams/frontend-modules.mmd) and [REST API verification](docs/agent-rest-api.md). Docker Compose and distributed tracing remain planned.
+**Current implementation milestone: Modular React UI Foundation.** The REST API locked Python checks (69 tests), Go tests/vet and HTTP smoke checks pass; live Gemini acceptance requires server-side credentials. The frontend foundation uses demo data only. See [frontend setup and acceptance](frontend/README.md), [module boundaries](docs/diagrams/frontend-modules.mmd) and [REST API verification](docs/agent-rest-api.md). Docker Compose and distributed tracing remain planned.
 
+* [Implementation checklist](docs/implementation-checklist.md)
+* [Engineering workflow](AGENTS.md)
 * [Developer console design, roadmap and API contracts](docs/developer-console.md)
 * [Current agent workflow](docs/diagrams/agent-workflow.mmd)
 * [Target system architecture](docs/diagrams/target-architecture.mmd)

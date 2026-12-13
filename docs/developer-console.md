@@ -1,6 +1,6 @@
 # Agentic AI Developer Console
 
-Status: REST API merged, acceptance still unverified; see [REST API guide](agent-rest-api.md). Demo-only modular React foundation implemented pending local acceptance; see [frontend guide](../frontend/README.md). No Compose configuration or distributed observability store exists yet.
+Status: REST API merged, automated checks pass; live Gemini acceptance pending; see [REST API guide](agent-rest-api.md). Demo-only modular React foundation implemented pending local acceptance; see [frontend guide](../frontend/README.md). No Compose configuration or distributed observability store exists yet.
 
 ## Goal
 
