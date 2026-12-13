@@ -1,28 +1,17 @@
 flowchart TD
-    A([User turn]) --> B[Snapshot curated chat history]
-    B --> C[Send prompt to Gemini]
-    C --> D[Aggregate token usage and model call count]
-    D --> E{Function requests returned?}
-    E -->|No| F{Nonempty final text?}
-    F -->|Yes| G[Return text and print metrics in current CLI]
-    G --> Z([End turn or await next user message])
-    F -->|No| X[Raise error]
-    E -->|Yes| H{Tools already disabled?}
-    H -->|Yes| X
-    H -->|No| I{Batch fits remaining budget?}
-    I -->|No| J[Return TOOL_LIMIT_REACHED for each request]
-    I -->|Yes| K[Consume one budget slot per invocation]
-    K --> L[Registry: check name and bind arguments]
-    L --> M[Execute approved tool or return structured error]
-    M --> N[Collect function responses with original call IDs]
-    J --> N
-    N --> O{Budget exhausted or batch rejected?}
-    O -->|Yes| P[Disable further tool calls]
-    O -->|No| Q[Keep tool calling enabled]
-    P --> R[Send all function results to Gemini]
-    Q --> R
-    R --> D
-    X --> Y[CLI restores previous chat history and reports failure]
-    Y --> Z
-    C -. Provider exception .-> X
-    R -. Provider exception .-> X
+    Start[User turn with session and trace IDs] --> Copy[Copy committed model history]
+    Copy --> Model[Recorded Gemini request]
+    Model --> Calls{Function requests?}
+    Calls -->|No| Text{Nonempty response?}
+    Text -->|Yes| Commit[Commit working history and return typed metrics]
+    Text -->|No| Fail[Discard working history and return safe failure]
+    Calls -->|Yes| Budget{Batch fits remaining budget?}
+    Budget -->|No| Reject[Record rejected requests and disable tools]
+    Budget -->|Yes| Dispatch[Record dispatch, validate and execute approved tools]
+    Dispatch --> HTTP[Recorded Python HTTP and correlated Go/provider operations when required]
+    HTTP --> Results[Return function responses with original call IDs]
+    Reject --> Results
+    Results --> Model
+    Model -. Timeout or provider failure .-> Fail
+    Commit --> Record[Retain success or failure diagnostics]
+    Fail --> Record

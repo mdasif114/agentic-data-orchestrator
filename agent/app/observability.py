@@ -221,8 +221,19 @@ def operation(operation_name, **attributes):
     start = perf_counter()
     try:
         yield span
-    except Exception:
+    except Exception as error:
         span["status"] = "error"
+        code = getattr(error, "code", None)
+        span["attributes"]["error"] = (
+            code
+            if isinstance(code, str)
+            and code in {"UPSTREAM_TIMEOUT", "UPSTREAM_FAILURE"}
+            else "OPERATION_FAILED"
+        )
+        raise
+    except BaseException:
+        span["status"] = "error"
+        span["attributes"]["error"] = "INTERRUPTED"
         raise
     finally:
         _parent.reset(token)
@@ -238,6 +249,7 @@ def backend_get(client, path, **kwargs):
     with operation(
         "http.backend",
         route=path,
+        code_location="app.observability:backend_get",
         request=kwargs.get("params", {}),
         response="Unavailable (request failed)",
     ) as span:
@@ -257,6 +269,8 @@ def backend_get(client, path, **kwargs):
             span["status"] = "error"
         # Go returns a bounded correlated server measurement, not an inferred hop.
         raw = response.headers.get("X-Execution-Span", "")
+        if not raw or len(raw) >= 4096:
+            span["attributes"]["backend_spans"] = "Unavailable (not instrumented)"
         if raw and len(raw) < 4096 and context and _sink.get():
             try:
                 events = json.loads(raw)

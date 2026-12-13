@@ -1,5 +1,13 @@
 # Agentic Data Orchestrator
 
+## Current console status — 2026-12-13
+
+All developer-console phases are implemented. The entries below retain the
+historical milestone notes; earlier pending/demo descriptions are superseded by
+the final acceptance record at the end of this file. Current contracts and limits
+are in README.md, docs/agent-rest-api.md and docs/observability.md.
+
+
 ## Day 1: Weather Integration
 
 Status: Implemented
@@ -284,3 +292,53 @@ early live events, final Gemini/tool execution, matching measured chart data,
 request logs and 390px mobile layout. Automated axe WCAG 2/2.1 A/AA checks found
 no violations across Chat, Explorer, Architecture, Logs and Dashboard after ARIA
 fixes. Views are lazy-loaded to avoid loading chart/graph libraries on chat startup.
+
+
+## Final acceptance and cleanup
+
+Features were developed, reviewed and merged independently:
+
+| Feature | Merge on main |
+| --- | --- |
+| Live chat and isolated conversations | 0a6909f |
+| Docker Compose startup | 9b13465 |
+| E2E structured logs and W3C-correlated execution records | 167228e |
+| Actual React Flow explorer, architecture and log inspection | c5a213c |
+| Live SSE execution and measured Recharts monitoring | 6b70115 |
+
+Final cleanup removes unused demo-era summary code, makes source/docs/diagrams
+current, adds log-filter UI regression coverage, fixes active-conversation contrast,
+and labels unavailable inspection data. API access timestamps use actual start
+time; adapter failures are retained safely; interrupted operations never report
+success; malformed/oversized backend telemetry cannot change tool results.
+
+Recorded verification on the final implementation:
+
+- 87 Python tests passed; Ruff lint/format checks passed.
+- 19 frontend tests passed, with TypeScript, module-boundary and production-build
+  checks. The removed three summary tests covered unused code; two real log-page
+  tests were added. Runtime fixtures are absent.
+- Go test, vet and race-enabled test suites passed for all packages.
+- All three current service images were built from source, using temporary Cloud
+  CA/proxy overrides outside the repository with TLS verification enabled. Serial
+  builds/cache cleanup fit this Cloud's VFS disk limit. A clean default build
+  without Cloud trust overrides was not tested here.
+- Compose reported all three services healthy. The versioned smoke script passed
+  SPA/proxy/validation, real Gemini chat/history/delete and actual live SSE/tool/
+  Go/provider correlation, trace parentage, logs, measured metrics and health.
+- Real-browser production checks passed live identity/start/completion, Gemini
+  tools, matching measured chart data, browser logs and 390px mobile layout.
+- Automated axe WCAG 2/2.1 A/AA audit reported no violations on populated Chat,
+  Flow, Architecture, Logs and Dashboard after the selected-text contrast fix.
+  Keyboard/desktop/mobile smoke checks supplement it; no full certification is
+  claimed.
+- Final container CLI checked real Gemini response, history, reset, metrics and
+  exit. Credential scans found no configured key in tracked source/frontend assets
+  or CLI output. Image source/asset hashes were compared with verified workspace
+  files. Provider availability remains network/account dependent.
+
+The supported startup command is docker compose up --build -d after configuring
+the server-side environment. Costs/Gemini readiness are explicitly unavailable;
+sessions and diagnostics are process-local and disappear at expiry/deletion/restart.
+Authentication/public deployment, durable databases, OTLP infrastructure, MCP,
+LangGraph, RAG and multiple agents remain outside this developer-console scope.

@@ -1,6 +1,5 @@
 """Local FastAPI adapter. Run with one Uvicorn worker."""
 
-import json
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -21,7 +20,6 @@ from app.contracts import (
     SessionSummary,
 )
 from app.metrics import service_health, summarize
-from app.observability import logger
 from app.sessions import ApiError, SessionStore
 from app.streaming import StreamRunner, install_streaming
 from app.turn import Conversation
@@ -86,6 +84,7 @@ def create_app(
     @app.middleware("http")
     async def unexpected_error(request: Request, call_next):
         start = perf_counter()
+        started_at = datetime.now(UTC).isoformat()
         try:
             response = await call_next(request)
             route = request.scope.get("route")
@@ -102,7 +101,7 @@ def create_app(
                     "status_code": response.status_code,
                     "trace_id": response.headers.get("X-Trace-ID"),
                     "duration_ms": round((perf_counter() - start) * 1000, 3),
-                    "started_at": datetime.now(UTC).isoformat(),
+                    "started_at": started_at,
                     "level": "ERROR" if response.status_code >= 400 else "INFO",
                 }
             )
@@ -110,15 +109,17 @@ def create_app(
             return response
         except Exception:  # noqa: BLE001 — sanitise errors at the adapter boundary
             # Avoid returning or logging raw exception text or request payloads.
-            logger.error(
-                json.dumps(
-                    {
-                        "service": "agent",
-                        "operation": "http.request",
-                        "status_code": 500,
-                        "trace_id": None,
-                    }
-                )
+            request.app.state.sessions.execution.http_event(
+                {
+                    "service": "agent",
+                    "operation": "http.request",
+                    "status_code": 500,
+                    "trace_id": None,
+                    "level": "ERROR",
+                    "started_at": started_at,
+                    "duration_ms": round((perf_counter() - start) * 1000, 3),
+                    "route": "unknown",
+                }
             )
             return _error(
                 500, ErrorResponse(code="INTERNAL_ERROR", message="Unexpected error.")

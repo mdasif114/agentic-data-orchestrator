@@ -37,17 +37,29 @@ app.api:app --host 127.0.0.1 --port 8010 --workers 1`. From frontend/, use
 Use AGENT_API_URL to override that destination. Ports avoid Cloud system ports.
 
 Verify the running stack with `python scripts/verify-compose.py`; add `--live`
-to spend one Gemini request and verify chat/history/deletion. The check creates
+to spend one model-backed turn and verify chat/history/deletion. The check creates
 and deletes only its own session. For an alternate WEB_PORT, pass `--url`.
 
 ## Recorded verification
 
-On 2026-12-13 all three services were healthy and proxy/SPA/validation plus real
-Gemini chat/history/deletion passed on WEB_PORT=3001. Cloud required temporary
-CA/proxy overrides outside the repository and serial builds/cache cleanup for its
-small VFS filesystem; TLS verification remained enabled. Final nginx changes were
-applied to the previously built static image to stay within the disk limit.
-The ordinary command above is the supported startup path for a normal Docker
-installation; a clean build without Cloud overrides was not verified here.
-Nginx re-resolves the agent's Docker DNS name so container recreation does not
-leave an upstream address cached indefinitely.
+All three latest service images were rebuilt from source on 2026-12-13. Cloud
+requires temporary CA/proxy overrides outside the repository; TLS verification
+remained enabled. Images were built serially with disposable-cache cleanup for
+its small VFS filesystem. The final frontend build combines installation/build
+in one step to avoid retaining unnecessary node_modules in intermediate layers.
+This supports a complete source build within the available disk limit.
+
+The stack passed proxy/SPA/validation, real Gemini chat/history/deletion and live
+SSE/tool/Go/provider correlation checks. Frontend assets and agent source inside
+the images were checked against the verified workspace build. The plain command
+without Cloud-specific trust overrides remains environment-dependent and was not
+verified inside this certificate-proxied Cloud environment. No private CA or
+proxy credentials were committed or embedded in application images.
+
+Nginx re-resolves the agent's Docker DNS name after container recreation. All
+runtime services remain unprivileged with bounded memory and rotated Docker logs.
+
+Use `python scripts/verify-compose.py --live --events` for full provider-backed
+acceptance. This spends two user turns (each can contain multiple Gemini requests),
+verifies actual SSE/model/tool/Go/provider correlation, trace/log/metric/health APIs,
+and deletes its own sessions. It never substitutes fixture data for missing spans.

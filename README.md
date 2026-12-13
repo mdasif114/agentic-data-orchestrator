@@ -1,350 +1,136 @@
 # Agentic Data Orchestrator
 
-A practical agentic AI application that interprets natural language requests, selects approved tools, calls deterministic data services and generates grounded responses.
+A local developer console for learning agentic AI end to end. A Python Gemini
+agent selects approved weather/currency tools, a Go backend retrieves and validates
+real data, and a React console exposes conversations and actual execution records.
+The terminal CLI remains supported.
 
-The project combines a Go backend with a Python Gemini agent accessible through the terminal and a local FastAPI service. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console uses the Sage & Calm Minimalism theme and the FastAPI chat/session endpoints.
+## Start the complete application
 
-## Implemented functionality
+Requirements: Docker with Compose v2, internet access and a Gemini key/model
+available to your account. Copy `.env.example` to `.env` and set your server key.
 
-- Go HTTP API for health checks, locations, weather and currency conversion.
-- Open-Meteo geocoding and weather clients.
-- Frankfurter exchange-rate client.
-- Gemini chat session with in-process conversation history.
-- Registered Gemini function tools for weather and currency operations.
-- Manual, allowlisted tool execution with a maximum of three accepted tool invocations per user turn.
-- Location ambiguity handling and explicit location selection.
-- Argument and response validation in the Python tools.
-- Structured backend errors, HTTP timeouts and connection error handling.
-- CLI commands for reset and history, plus latency and token usage output.
-- Unit tests for the Go API and Python agent.
-
-## Business problem
-
-Users often need information from different APIs but do not know which service to query, which parameters to supply or how to interpret the returned data. The orchestrator is intended to provide a single conversational interface that handles these decisions while keeping external data retrieval and validation in deterministic application code.
-
-For example:
-
-```text
-User: How is the weather today?
-Agent: Which city would you like the weather for?
-User: Dublin
-Agent: [Retrieves current weather through the Go backend and summarises it.]
+```sh
+docker compose up --build -d
 ```
 
-The weather and currency flows are now integrated: Gemini calls approved Python tools, Python validates arguments and calls the Go API, and Gemini summarizes the returned structured data.
+Open http://localhost:3000. Set WEB_PORT to choose another host port. Only the
+frontend is published, bound to loopback; nginx proxies `/api/` to one agent worker.
+Go and Python communicate over the Compose network. Only Python receives the key.
+See [startup, health checks and Cloud build limitations](docs/local-startup.md).
 
-## Technology stack
+## Implemented console
 
-| Component | Technology | Responsibility |
-| --- | --- | --- |
-| Backend | Go | External API integration, data validation and HTTP endpoints |
-| Agent | Python 3.12 | Conversation management, tool selection and execution orchestration |
-| LLM | Google Gemini | Intent interpretation, clarification and response generation |
-| Model SDK | `google-genai` | Gemini API communication |
-| Configuration | Pydantic, Pydantic Settings | Environment configuration and runtime validation |
-| Agent HTTP client | HTTPX | Communication with Go backend tools |
-| Package management | uv | Python environments and reproducible dependencies |
-| Testing | pytest, Go testing | Unit and integration tests |
-| Code quality | Ruff | Python linting and formatting |
-| Frontend | React 19, TypeScript, Vite, Tailwind CSS | Modular demo console; live REST integration planned |
-| Workflow framework | LangGraph (future) | Explicit state and orchestration when justified |
-
-An OpenAI implementation is retained in comments for learning purposes. Gemini is the active provider. Switching providers in the future will require updating the implementation, not just changing the model name.
+- Live Gemini chat with Markdown, server history, isolated conversation sessions,
+  new/delete conversation, safe failures and reported latency/model/token/tool metrics.
+- Sage & Calm theme, reusable UI, desktop/mobile collapsible navigation, semantic
+  controls, keyboard navigation and lazy-loaded feature views.
+- Flow and Logs actions on each recorded user turn, including failed turns.
+- React Flow graphs built from actual instrumented span IDs and parent links,
+  measured timelines, selectable tool/HTTP inspection and redacted JSON export.
+- Structured browser/API/CLI/model/tool/Go/provider logs with W3C trace correlation,
+  service/level/trace/time filters, bounded paging and redacted exports.
+- Live fetch/SSE identity and operation starts/completions, with bounded workers,
+  queue overflow reporting and safe reconnect/recovery guidance.
+- Recharts dashboard of retained measurements: counts, success/error rate, active
+  turns, p50/p95 latency, model/tool operations and nullable reported token totals.
+- Actual agent/Go liveness probes. Gemini health and costs are explicitly unavailable;
+  the console never fabricates model reasoning, logs, metrics or execution paths.
 
 ## Architecture
 
-```text
-                      ┌────────────────────────┐
-                      │ React / TypeScript UI  │  Demo foundation
-                      └───────────┬────────────┘
-                                  │
-┌───────────────┐                 ▼
-│ Terminal CLI  │──────► Python Agent ◄──────► Gemini API
-└───────────────┘                 │
-                                  │ HTTP / JSON
-                                  ▼
-                             Go Backend
-                                  │
-                                  ▼
-                           External APIs
-```
+One repository, three modular applications. React owns presentation; Python owns
+conversation state, bounded manual function calling, validation and tool dispatch;
+Go owns deterministic provider retrieval and normalization. CLI and FastAPI share
+copy-on-write conversation execution with rollback on failure. Approved tools are
+`get_current_weather` and `convert_currency`; arbitrary execution is disallowed.
 
-The current CLI remains supported. The browser calls FastAPI through a same-origin proxy, not the Gemini API or Go API directly. See [target architecture](docs/diagrams/target-architecture.mmd) and [REST API sequence](docs/diagrams/rest-api-sequence.mmd).
-
-### Separation of responsibilities
-
-- Gemini interprets requests, asks for missing information and selects registered tools.
-- Python owns conversation state, tool dispatch, argument validation and backend HTTP calls.
-- Go owns external API integrations and deterministic data processing.
-- External services provide authoritative data such as current weather.
-- React provides live chat, server history and isolated conversation sessions.
-
-The LLM does not execute Go functions directly. It requests a named tool with arguments; Python validates and executes the request and returns the result to the LLM.
-
-### Architecture and workflow diagrams
-
-### System Architecture
-
-[View System Architecture](docs/diagrams/architecture.mmd)
-
-### Agent Workflow
-
-[View Agent Workflow](docs/diagrams/agent-workflow.mmd)
-
-### Weather API Sequence Diagram
-
-[View Weather Sequence Diagram](docs/diagrams/weather-sequence.mmd)
-
-
-## Current agent behaviour
-
-- Natural language requests through a terminal CLI.
-- Gemini client reused throughout the application session.
-- Conversation history maintained using the Gemini SDK chat session.
-- System instructions guide concise responses, clarification and avoidance of fabricated live data.
-- Configurable model and credentials via environment variables.
-- Registered `get_current_weather` and `convert_currency` tools.
-- Manual Gemini function calling: SDK automatic execution disabled; Python enforces a three-invocation budget per turn, including invalid or failed invocations.
-- Weather city-to-location resolution and clarification for ambiguous locations.
-- Currency conversion through the Go `/api/v1/currency` route.
-- HTTP timeout of 15 seconds and one request attempt in the current debugging configuration.
-- Minimal thinking configuration to reduce reasoning overhead on supported models.
-- Request latency and input, thinking and output token counts displayed in the CLI.
-- Graceful exit on `Ctrl+C` or end of input.
-
-### CLI commands
-
-| Command | Description |
-| --- | --- |
-| `exit` | Close the application |
-| `reset` | Create a fresh chat session and discard the current conversation context |
-| `history` | Display conversation messages held by the current chat session |
-
-Conversation memory is temporary. It is not persisted across process restarts. Reusing the HTTP client alone does not provide conversation memory.
-
-## Repository structure
+[System diagram](docs/diagrams/architecture.mmd) ·
+[Turn sequence](docs/diagrams/rest-api-sequence.mmd) ·
+[Execution tracing](docs/diagrams/execution-tracing.mmd) ·
+[Frontend modules](docs/diagrams/frontend-modules.mmd)
 
 ```text
-agentic-data-orchestrator/
-├── backend/                  # Existing Go backend
-│   └── ...
-├── agent/                    # Python Gemini agent
-│   ├── app/
-│   │   ├── __init__.py
-│   │   ├── config.py          # Environment settings
-│   │   ├── main.py            # Terminal interaction
-│   │   └── llm/
-│   │       ├── __init__.py
-│   │       └── client.py     # Gemini client and chat session
-│   ├── test/
-│   │   ├── test_config.py
-│   │   └── test_llm_client.py
-│   ├── tools/
-│   │   ├── weather.py
-│   │   └── currency.py
-│   ├── .env                  # Local only; never commit
-│   ├── pyproject.toml
-│   └── uv.lock
-├── frontend/                 # Modular React developer console
-├── .gitignore
-└── README.md
+frontend/   React + TypeScript + Vite + Tailwind, Lucide, React Flow, Recharts
+agent/      Python/FastAPI, Gemini SDK, HTTPX, Pydantic, pytest, Ruff, uv
+backend/    Go standard-library HTTP server, Open-Meteo and Frankfurter clients
 ```
 
-The Python test directory is named `test/`, as shown by the codebase.
+No database, microservices, MCP, LangGraph, RAG, multi-agent runtime or external
+telemetry stack is introduced for this console.
 
-## Local development
+## Local development and CLI
 
-### Prerequisites
+Use the Go version in backend/go.mod, Python 3.12+, uv and Node 22.12+.
+Run each command from its service directory in separate terminals:
 
-- Go toolchain compatible with the backend's `go.mod`.
-- Python 3.12 (the selected project version).
-- [uv](https://docs.astral.sh/uv/).
-- Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
-- Internet access for the hosted Gemini model and external APIs.
+```sh
+# backend/
+LISTEN_ADDR=127.0.0.1:8090 go run ./cmd/server
 
-### Python agent setup
+# agent/ — configure GEMINI_API_KEY and GEMINI_MODEL in the server environment
+uv sync --locked
+BACKEND_BASE_URL=http://127.0.0.1:8090 uv run uvicorn app.api:app --host 127.0.0.1 --port 8010 --workers 1
 
-From the repository root:
-
-```bash
-cd agent
-uv sync
+# frontend/
+npm ci
+npm run dev
 ```
 
-Create `agent/.env` with the following configuration. Use your own API key; never paste credentials into source code.
+The Vite proxy defaults to agent port 8010; AGENT_API_URL overrides it. The Go
+server defaults to 127.0.0.1:8080; LISTEN_ADDR supports other addresses. Cloud
+system ports can conflict with 8080, so development instructions use 8090.
 
-```dotenv
-GEMINI_API_KEY=your-api-key
-GEMINI_MODEL=gemini-3.8-flash
-BACKEND_BASE_URL=http://localhost:8080
+From agent/, `uv run python -m app.main` runs the CLI. `history`, `reset` and
+`exit` retain their existing behavior. Python loads agent/.env when run from that
+directory; root .env is Compose configuration. Never put the key in frontend code.
+Use a model available to your account; gemini-3.5-flash-lite was verified locally.
 
-# Optional OpenAI configuration, currently inactive
-# OPENAI_API_KEY=
-# OPENAI_MODEL=gpt-4.1-mini
-```
+## APIs and limits
 
-Model availability depends on the API account and may change. The backend URL defaults to `http://localhost:8080`.
+See [Go service contracts](backend/README.md), [agent API contracts](docs/agent-rest-api.md) and
+[observability/retention semantics](docs/observability.md).
 
-Run the agent:
+Go provides GET `/health`, `/api/v1/locations`, `/api/v1/weather` and
+`/api/v1/currency`. It normalizes Open-Meteo and Frankfurter responses, validates
+inputs, bounds HTTP requests and preserves attribution and data timestamps.
 
-```bash
-uv run python -m app.main
-```
+Sessions: at most 32 per process, 50 recorded turns each, 30-minute idle TTL and
+4,000 message characters. Per-session serialization has a five-second lock wait.
+Manual model execution has a three-tool-invocation budget; SDK automatic execution
+is disabled. Requests use bounded timeouts and one model attempt. Browser GETs
+retry at most once on transport failure; chat POSTs never retry automatically.
 
-Example of the currently supported interaction:
+Diagnostics: 256 traces, 128 operations each, 30-minute retention, 512 access events,
+four live worker slots and a 256-frame queue. Missing/partial data is explicit.
+Metrics describe retained operations, not lifetime traffic. Nested durations overlap;
+provider spans measure time to response headers. Reasoning and raw provider SDK
+payloads are never exposed. The JSON inspector uses allowlisted redaction.
 
-```text
-Agentic Data Orchestrator
-Gemini model: gemini-3.8-flash
-Commands: exit, reset, history
+Everything is process-local and lost on restart. Session deletion removes its
+retained trace records. A disconnected browser can leave a completed server turn;
+refresh history before resubmitting. This is a local single-user development tool,
+without authentication or durable ownership isolation. Do not publish it publicly.
 
-You: My name is Asif.
-Agent: Hello Asif!
+## Verification and implementation history
 
-You: What is my name?
-Agent: Your name is Asif.
-
-You: reset
-Conversation reset.
-
-You: What is my name?
-Agent: I don't know your name yet.
-```
-
-The actual model output and timing may vary.
-
-### Backend
-
-From the repository root:
-
-```bash
-cd backend
+```sh
+# backend/
 go test ./...
-```
+go vet ./...
 
-Run the Go API:
-
-```bash
-cd backend
-go run ./cmd/server
-```
-
-The server listens on `127.0.0.1:8080`.
-
-### Tests and code quality
-
-From `agent/`:
-
-```bash
-uv run python -m pytest -v
+# agent/
+uv run python -m pytest -q
 uv run ruff check .
 uv run ruff format --check .
+
+# frontend/
+npm run check
+
+# repository root, against a running Compose stack
+python scripts/verify-compose.py --live
 ```
 
-To apply formatting:
-
-```bash
-uv run ruff format .
-```
-
-Previous local verification is recorded in PROGRESS.md; rerun both suites after pulling changes. Unit tests mock provider and backend HTTP dependencies where appropriate.
-
-## Configuration and security
-
-This project uses a local `.env` file and documents the required variables here instead of maintaining a separate `.env.example`.
-
-Recommended root `.gitignore` entries:
-
-```gitignore
-agent/.env
-.env.*
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.ruff_cache/
-node_modules/
-dist/
-```
-
-Commit `pyproject.toml`, `uv.lock`, `go.mod` and `go.sum` (when present). Never commit API keys, virtual environments or credentials. Pydantic's `SecretStr` masks secrets in ordinary representations but is not a substitute for secure secret storage.
-
-Tool execution uses an explicit allowlist, validates model-generated arguments and applies bounded timeouts. The model does not receive unrestricted access to arbitrary backend URLs or executable code.
-
-## Native function calling
-
-Gemini has two registered Python functions:
-
-| Function | Required data | Go route |
-| --- | --- | --- |
-| `get_current_weather` | City; optional country and selected location ID | `/api/v1/locations`, then `/api/v1/weather` |
-| `convert_currency` | Source currency, target currency and amount | `/api/v1/currency` |
-
-Tool implementations validate model-generated arguments, normalize codes, call only approved backend routes, validate response structure and return structured success or error dictionaries. Weather ambiguity is returned to Gemini as candidates for user selection rather than resolved automatically.
-
-## Observability and performance
-
-During local development, the CLI prints request duration and reported token counts. Example observations:
-
-| Observation | Response time |
-| --- | ---: |
-| Gemini 3.6 Flash, identity question | 13.11 s |
-| Gemini 3.5 Flash Lite, weather question | 1.04 s |
-| Gemini 3.5 Flash Lite, memory retrieval | 0.63 s |
-| Gemini 3.5 Flash Lite, after reset | 0.65 s |
-
-These measurements were taken using different prompts and are not a controlled benchmark or a performance guarantee. Future agent latency will also include tool execution and additional model calls.
-
-## Roadmap
-
-| Milestone | Status |
-| --- | --- |
-| Go weather integration | Developed in earlier milestones |
-| Python project configuration | Implemented |
-| Gemini connectivity | Verified interactively |
-| Client reuse, latency and token monitoring | Implemented |
-| Conversation memory and reset | Verified interactively |
-| Currency conversion integration | Implemented |
-| Native function calling and Go integration | Implemented |
-| Runtime tool validation and bounded agent loop | Implemented |
-| Agent REST API, structured responses and trace context | Local API acceptance passed |
-| React Sage & Calm chat console | Live chat and isolated sessions implemented |
-| Docker Compose local startup | Planned |
-| Structured logs, distributed tracing and execution explorer | Planned |
-| Live execution events and dashboard | Planned |
-| MCP, LangGraph, RAG and evaluations | Future learning milestones |
-
-## Next milestone and developer console
-
-**Current implementation milestone: Modular React UI Foundation.** The REST API locked Python checks (69 tests), Go tests/vet and HTTP smoke checks pass; live Gemini API/CLI checks now pass with server-side credentials. The frontend foundation uses demo data only. See [frontend setup and acceptance](frontend/README.md), [module boundaries](docs/diagrams/frontend-modules.mmd) and [REST API verification](docs/agent-rest-api.md). Docker Compose and distributed tracing remain planned.
-
-* [Implementation checklist](docs/implementation-checklist.md)
-* [Engineering workflow](AGENTS.md)
-* [Developer console design, roadmap and API contracts](docs/developer-console.md)
-* [Current agent workflow](docs/diagrams/agent-workflow.mmd)
-* [Target system architecture](docs/diagrams/target-architecture.mmd)
-* [Planned browser request sequence](docs/diagrams/rest-api-sequence.mmd)
-* [Progress and previous verification](PROGRESS.md)
-
-The console will include Chat, Execution Explorer, Architecture, System Logs and Dashboard. Each user turn will link to its own recorded trace and logs. Architecture views must reflect actual executed operations, including skipped tools, clarification, errors and repeated model calls. The initial local release will keep sessions in memory and use a single agent process.
-
-Docker Compose will eventually start React, Python and Go together with `docker compose up --build -d`. This is a target command, not a working command yet. The Go server currently binds to loopback; container networking requires a configurable listen address.
-
-## Engineering principles
-
-Keep business logic deterministic wherever possible. Use the LLM for interpreting natural language and choosing tools, not for inventing data. Introduce frameworks, persistent memory, databases and additional services only when requirements justify them.
-
-The project follows an incremental development cycle: design, implement, test, evaluate and improve.
-
-The Go server accepts `LISTEN_ADDR` (default `127.0.0.1:8080`). For a local
-port conflict, run it with `LISTEN_ADDR=127.0.0.1:8090` and configure
-`BACKEND_BASE_URL=http://127.0.0.1:8090` for the agent.
-
-## Complete local startup
-
-See [local startup](docs/local-startup.md). Configure the root `.env` from
-`.env.example`, then run `docker compose up --build -d` and open
-http://localhost:3000. Only the agent receives Gemini credentials.
-
-Execution instrumentation and log/trace API limits are documented in
-[observability](docs/observability.md). Paths reflect recorded operations only.
+[Engineering rules](AGENTS.md) · [Acceptance checklist](docs/implementation-checklist.md) ·
+[Milestone history and actual verification](PROGRESS.md) ·
+[Console design and boundaries](docs/developer-console.md)

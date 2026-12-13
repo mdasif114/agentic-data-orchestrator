@@ -1,28 +1,16 @@
 flowchart LR
-    U([User]) <--> UI
-    subgraph Compose[Docker Compose - planned local environment]
-        UI[React + TypeScript console]
-        API[FastAPI HTTP service]
-        SESS[Isolated in-memory sessions]
-        CORE[Existing Python agent loop]
-        REG[Existing tool registry]
-        GO[Existing Go REST API]
-        OBS[Bounded trace and log store - planned]
-        UI <-->|Chat and inspection API| API
-        API <--> SESS
-        API <--> CORE
-        CORE <--> REG
-        REG <-->|HTTP and trace context| GO
-        API -.-> OBS
-        CORE -.-> OBS
-        GO -.-> OBS
-        OBS -.-> API
-    end
-    CLI[Existing CLI] <--> CORE
-    CORE <--> GEM[Gemini API]
-    GO <--> OM[Open-Meteo]
-    GO <--> FF[Frankfurter]
-    classDef existing fill:#e3ede3,stroke:#355e48,color:#26352d
-    classDef planned fill:#f7f8f3,stroke:#65756a,color:#26352d,stroke-dasharray: 5 3
-    class API,SESS,CORE,REG,GO,CLI existing
-    class UI,OBS planned
+    User --> UI[React console]
+    UI -->|REST and fetch SSE via same-origin proxy| API[FastAPI adapter]
+    CLI[Terminal CLI] --> Core[Shared Python Conversation service]
+    API --> Sessions[Bounded isolated sessions]
+    Sessions --> Core
+    Core <--> Gemini[Gemini API]
+    Core --> Registry[Approved tool registry and validation]
+    Registry --> Tools[Weather and currency tools]
+    Tools -->|HTTP and W3C traceparent| Go[Go REST API]
+    Go --> OpenMeteo[Open-Meteo weather and geocoding]
+    Go --> Frankfurter[Frankfurter rates]
+    Go -->|Bounded actual server spans| Records[In-memory execution records]
+    Core --> Records
+    API --> Records
+    Records -->|Trace, log and measured metric APIs| UI

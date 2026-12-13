@@ -103,3 +103,71 @@ def test_trace_api_cleanup_and_log_filters():
 def test_nonfinite_diagnostics_stay_json_serializable():
     assert redact(float("nan")) == "[invalid number]"
     json.dumps(redact({"request": {"amount": float("inf")}}), allow_nan=False)
+
+
+def test_unexpected_adapter_failure_is_safe_and_logged():
+    def broken_factory():
+        raise RuntimeError("private-adapter-secret")
+
+    with TestClient(create_app(broken_factory)) as client:
+        response = client.post("/api/chat", json={"message": "hello"})
+        assert response.status_code == 500
+        assert "private-adapter-secret" not in response.text
+        rows = client.get("/api/logs?level=ERROR").json()["items"]
+        assert len(rows) == 1 and rows[0]["status_code"] == 500
+        assert rows[0]["trace_id"] is None and rows[0]["duration_ms"] >= 0
+
+
+def test_interrupted_operations_never_report_success():
+    store = ExecutionStore()
+    context = TraceContext(session_id=uuid4(), message_id=uuid4(), trace_id=uuid4().hex)
+    with (
+        pytest.raises(KeyboardInterrupt),
+        trace_scope(context),
+        recording(store),
+        operation("cli.turn"),
+    ):
+        raise KeyboardInterrupt("private-interrupt-message")
+    event = store.get(context.trace_id)[0]
+    assert event["status"] == "error" and event["attributes"]["error"] == "INTERRUPTED"
+    assert "private-interrupt-message" not in json.dumps(event)
+
+
+def test_unusual_exception_metadata_never_masks_the_original_error():
+    class ProviderFailure(Exception):
+        def __init__(self, message):
+            super().__init__(message)
+            self.code = {}
+
+    store = ExecutionStore()
+    context = TraceContext(session_id=uuid4(), message_id=uuid4(), trace_id=uuid4().hex)
+    with (
+        pytest.raises(ProviderFailure),
+        trace_scope(context),
+        recording(store),
+        operation("model.generate"),
+    ):
+        raise ProviderFailure("private-error")
+    assert store.get(context.trace_id)[0]["attributes"]["error"] == "OPERATION_FAILED"
+
+
+@pytest.mark.parametrize("header", ["", "broken-json", "x" * 5000])
+def test_missing_or_invalid_backend_telemetry_never_changes_the_result(header):
+    store = ExecutionStore()
+    context = TraceContext(session_id=uuid4(), message_id=uuid4(), trace_id=uuid4().hex)
+    with (
+        httpx.Client(
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(
+                    200, json={}, headers={"X-Execution-Span": header}
+                )
+            )
+        ) as client,
+        trace_scope(context),
+        recording(store),
+    ):
+        assert backend_get(client, "http://backend/health").status_code == 200
+    assert (
+        "unavailable"
+        in store.get(context.trace_id)[0]["attributes"]["backend_spans"].lower()
+    )

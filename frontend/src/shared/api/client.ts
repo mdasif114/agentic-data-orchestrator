@@ -208,16 +208,34 @@ async function streamChat(
       request_id: requestId,
     }),
   );
-  const response = await fetch("/api/chat/events", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Request-ID": requestId },
-    body: JSON.stringify({ message, session_id: session_id ?? null }),
-    signal: AbortSignal.timeout(180_000),
-  });
-  if (!response.ok || !response.body)
+  let response: Response;
+  try {
+    response = await fetch("/api/chat/events", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Request-ID": requestId,
+      },
+      body: JSON.stringify({ message, session_id: session_id ?? null }),
+      signal: AbortSignal.timeout(180_000),
+    });
+    if (!response.ok || !response.body)
+      throw new Error(
+        "Unable to start live execution. Refresh history before resubmitting.",
+      );
+  } catch {
+    console.info(
+      JSON.stringify({
+        service: "frontend",
+        operation: "chat.failure",
+        request_id: requestId,
+      }),
+    );
     throw new Error(
       "Unable to start live execution. Refresh history before resubmitting.",
     );
+  }
+  if (!response.body) throw new Error("Live execution unavailable.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";

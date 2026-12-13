@@ -3,7 +3,7 @@
 ## Architecture and ownership
 
 Keep one repository with `backend/` (Go), `agent/` (Python) and `frontend/`
-(React/TypeScript when introduced). Each application is a modular monolith.
+(React/TypeScript). Each application is a modular monolith.
 Go owns deterministic provider integration; Python owns orchestration, validation,
 sessions and model calls; React owns presentation. The CLI and HTTP adapters use
 the same conversation service. Keep business logic independent of transports.
@@ -66,7 +66,7 @@ npm run check
 ```
 
 Compose checks: `docker compose up --build -d --wait`,
-`python scripts/verify-compose.py` (add `--live` for one model request), and
+`python scripts/verify-compose.py` (add `--live` for one model-backed turn), and
 `docker compose ps`. Do not claim a build or end-to-end startup passed without running it.
 
 ## Acceptance criteria
@@ -75,9 +75,9 @@ The API milestone requires passing locked Python tests/lint/format, Go regressio
 tests, real service chat/clarification/weather/currency checks, session lifecycle,
 trace IDs, structured errors, and CLI history/reset/rollback. See
 `docs/agent-rest-api.md`. Keep the API local and single-worker.
-The selected feature branch already contains a demo UI foundation authorised
-independently in its existing documentation. Verify it without treating fixtures
-as measured activity. Live integration still requires API acceptance.
+The console uses real REST/SSE operations. Runtime fixtures must not be added.
+Continue feature-by-feature: review/test on a feature branch, merge to main, then
+branch from updated main for the next feature when the user has authorized merges.
 
 Later milestones require tested UI session isolation and API failure handling,
 server-only Gemini credentials, healthy Compose networking, actual correlated

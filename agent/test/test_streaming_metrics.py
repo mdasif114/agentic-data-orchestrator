@@ -46,6 +46,7 @@ def test_stream_errors_are_sanitized_and_recorded():
         assert events[-1]["error"]["code"] == "UPSTREAM_FAILURE"
         assert "private-provider-secret" not in json.dumps(events)
         assert events[-2]["span"]["status"] == "error"
+        assert events[-2]["span"]["attributes"]["error"] == "UPSTREAM_FAILURE"
         assert client.get("/api/metrics").json()["errors"] == 1
 
 
@@ -74,11 +75,12 @@ def test_metrics_percentiles_unknown_usage_and_no_invented_cost():
                 "status": "success" if i < 2 else "error",
                 "duration_ms": duration,
                 "attributes": {},
-                "started_at": "2026-12-13T00:00:00Z",
+                "started_at": f"2026-12-13T00:00:0{2 - i}Z",
             }
         )
     data = summarize(store)
     assert data["p50_ms"] == 20 and data["p95_ms"] == 30
+    assert [s["trace_id"] for s in data["samples"]] == ["2", "1", "0"]
     assert data["success_rate"] == 2 / 3 and data["cost"] is None
     assert summarize(ExecutionStore())["p50_ms"] is None
 
