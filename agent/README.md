@@ -162,3 +162,8 @@ Keep the Gemini key exclusively on the server.
 The Go server accepts `LISTEN_ADDR` (default `127.0.0.1:8080`). For a local
 port conflict, run it with `LISTEN_ADDR=127.0.0.1:8090` and configure
 `BACKEND_BASE_URL=http://127.0.0.1:8090` for the agent.
+
+Docker runs this application with one Uvicorn worker on internal port 8010,
+BACKEND_BASE_URL=http://backend:8080 and a server-only key. See
+[Compose startup](../docs/local-startup.md). Health checks indicate process
+liveness, not upstream Gemini availability.

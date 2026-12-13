@@ -339,3 +339,9 @@ The project follows an incremental development cycle: design, implement, test, e
 The Go server accepts `LISTEN_ADDR` (default `127.0.0.1:8080`). For a local
 port conflict, run it with `LISTEN_ADDR=127.0.0.1:8090` and configure
 `BACKEND_BASE_URL=http://127.0.0.1:8090` for the agent.
+
+## Complete local startup
+
+See [local startup](docs/local-startup.md). Configure the root `.env` from
+`.env.example`, then run `docker compose up --build -d` and open
+http://localhost:3000. Only the agent receives Gemini credentials.

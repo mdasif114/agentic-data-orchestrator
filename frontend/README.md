@@ -33,3 +33,7 @@ Tests cover API contract rejection, bounded retries, error privacy, submission,
 history hydration, deletion, navigation and nullable metrics. Run `npm run check`
 for boundaries, TypeScript, unit/component tests and production build. Browser
 smoke checks supplement tests; no complete accessibility certification is claimed.
+
+The production Docker image serves the static build with unprivileged nginx,
+SPA fallback and same-origin API proxy. It receives no provider credentials.
+See ../docs/local-startup.md for Compose startup and limits.

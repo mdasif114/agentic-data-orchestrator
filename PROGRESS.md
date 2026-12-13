@@ -215,3 +215,23 @@ transport errors and no automatic submission retries. Added the conversations
 feature, desktop sidebar collapse, and existing mobile navigation/Markdown/metrics.
 Vite proxies same-origin API requests to the local agent. Explorer/monitoring
 remain summary views until instrumentation; no runtime fixtures remain.
+
+## Feature: Compose startup
+
+Added backend/agent/frontend images, nginx SPA and same-origin API proxy,
+loopback browser port, service health/startup dependencies, server-only Gemini
+environment and bounded memory. Containers use unprivileged application users,
+read-only filesystems and dropped capabilities. No database or extra service.
+See docs/local-startup.md for the single-command workflow.
+
+Compose acceptance passed on 2026-12-13: all three services healthy; public proxy,
+SPA deep link, sessions, structured validation, real Gemini chat/history/deletion
+passed with scripts/verify-compose.py --live on host port 3001. Reviewed container
+ownership, read-only paths, server-only credentials and private service networking.
+Fixed stale nginx upstream addresses after agent recreation with Docker DNS
+re-resolution. Cloud testing needed temporary proxy/CA overrides and serial image
+builds/cache cleanup for its small VFS filesystem. These environment-only overrides
+are outside the repository; TLS verification stayed enabled. Runtime configuration
+updates were applied to the already-built frontend image to avoid rebuilding node
+layers under the Cloud disk limit. A clean default build without this Cloud's
+certificate proxy remains an environment-dependent check, not a recorded result.
