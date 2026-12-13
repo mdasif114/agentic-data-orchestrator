@@ -17,3 +17,9 @@ sequenceDiagram
     UI->>A: Inspect retained trace or filtered logs
     A-->>UI: Recorded parent IDs and monotonic durations
     UI->>UI: React Flow graph, timeline and redacted inspector
+    opt Live fetch SSE submission
+        A-->>UI: Identity and actual span starts/completions
+        A-->>UI: Result or sanitized error
+    end
+    UI->>A: Metrics and health polls
+    A-->>UI: Retained measurements and explicit unavailable values

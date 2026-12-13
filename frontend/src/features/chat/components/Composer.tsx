@@ -2,14 +2,14 @@ import { ArrowUp } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
-export function Composer({ onSend, busy }: { onSend: (message: string) => Promise<void>; busy: boolean }) {
+export function Composer({ onSend, busy }: { onSend: (message: string) => Promise<boolean>; busy: boolean }) {
   const [message, setMessage] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!message.trim() || busy) return;
     const text = message.trim();
-    await onSend(text);
-    // Keep input for correction on server errors; history shows accepted turns.
+    if (await onSend(text)) setMessage("");
+    // Preserve the prompt for correction when the turn fails.
   }
   return <section className="composer-section" aria-label="Chat composer">
     <form className="composer" onSubmit={submit}>

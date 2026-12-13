@@ -43,3 +43,10 @@ Select a graph node or timeline row for allowlisted, redacted tool/HTTP data.
 System Logs reads actual retained API/agent/backend events with service, level,
 trace and time filters, bounded paging and JSON export. Browser HTTP records use
 safe console JSON; container stdout remains available through Docker logs.
+
+Chat uses bounded fetch/SSE (`POST /api/chat/events`) to display real running and
+completed operations before the final answer. Unknown running durations stay
+unavailable; dropped events are identified. A disconnection can leave a completed
+server turn—refresh history, never blindly resubmit. The Dashboard reads measured
+retained-operation aggregates and Recharts samples, with explicit missing usage,
+cost and provider-health states. Metrics/health polls never overlap.

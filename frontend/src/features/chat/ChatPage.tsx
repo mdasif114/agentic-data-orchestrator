@@ -7,7 +7,7 @@ import { Composer } from "./components/Composer";
 
 export function ChatPage({ conversation, onSend, busy }: {
   conversation?: Conversation; busy: boolean;
-  onSend: (message: string) => Promise<void>;
+  onSend: (message: string) => Promise<boolean>;
 }) {
   return <section className="page chat-page">
     <PageHeader title={conversation?.title ?? "New conversation"}

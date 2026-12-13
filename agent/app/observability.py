@@ -21,6 +21,7 @@ if not logger.handlers:
 logger.setLevel(logging.INFO)
 logger.propagate = False
 _sink = ContextVar("execution_sink", default=None)
+_observer = ContextVar("execution_observer", default=None)
 _parent = ContextVar("execution_parent", default=None)
 _sensitive = re.compile(
     r"key|secret|password|authorization|cookie|prompt|message|reasoning", re.IGNORECASE
@@ -29,6 +30,9 @@ _sensitive = re.compile(
 _fields = {
     "name",
     "city",
+    "lat",
+    "lon",
+    "code",
     "country",
     "location_id",
     "from_currency",
@@ -112,6 +116,7 @@ class ExecutionStore:
         self.lock = RLock()
         self.traces = OrderedDict()
         self.http_events = deque(maxlen=512)
+        self.active = 0
 
     def _prune(self):
         for key in list(self.traces):
@@ -169,12 +174,18 @@ class ExecutionStore:
 
 
 @contextmanager
-def recording(store):
+def recording(store, observer=None):
     token = _sink.set(store)
+    callback = _observer.set(observer)
+    with store.lock:
+        store.active += 1
     try:
         yield
     finally:
         _sink.reset(token)
+        _observer.reset(callback)
+        with store.lock:
+            store.active -= 1
 
 
 @contextmanager
@@ -192,6 +203,20 @@ def operation(operation_name, **attributes):
         service="agent",
         started_at=datetime.now(UTC).isoformat(),
     )
+    observer = _observer.get()
+    if observer:
+        observer(
+            {
+                "type": "span.started",
+                "span": {
+                    **span,
+                    "status": "running",
+                    "level": "INFO",
+                    "duration_ms": None,
+                    "attributes": redact(attributes),
+                },
+            }
+        )
     token = _parent.set(span["span_id"])
     start = perf_counter()
     try:
@@ -205,10 +230,17 @@ def operation(operation_name, **attributes):
         span["level"] = "ERROR" if span["status"] == "error" else "INFO"
         span["attributes"] = redact(span["attributes"])
         store.add(span)
+        if observer:
+            observer({"type": "span.completed", "span": span})
 
 
 def backend_get(client, path, **kwargs):
-    with operation("http.backend", route=path) as span:
+    with operation(
+        "http.backend",
+        route=path,
+        request=kwargs.get("params", {}),
+        response="Unavailable (request failed)",
+    ) as span:
         context = current_trace()
         headers = (
             {}
@@ -217,6 +249,10 @@ def backend_get(client, path, **kwargs):
         )
         response = client.get(path, headers=headers, **kwargs)
         span["attributes"]["status_code"] = response.status_code
+        try:
+            span["attributes"]["response"] = response.json()
+        except ValueError:
+            span["attributes"]["response"] = "Unavailable (non-JSON response)"
         if response.status_code >= 400:
             span["status"] = "error"
         # Go returns a bounded correlated server measurement, not an inferred hop.
@@ -267,6 +303,8 @@ def backend_get(client, path, **kwargs):
                             },
                         }
                         _sink.get().add(event)
+                        if _observer.get():
+                            _observer.get()({"type": "span.completed", "span": event})
             except (ValueError, KeyError, TypeError):
                 span["attributes"]["backend_spans"] = "unavailable"
         return response

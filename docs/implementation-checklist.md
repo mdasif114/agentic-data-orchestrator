@@ -39,7 +39,7 @@ See docs/agent-rest-api.md for the practical limits of this verification.
 - [x] 6. Structured Python/Go logging, W3C propagation, actual spans, secret
       redaction, bounded local retention and explicit Go event ingestion.
 - [x] 7. Event-derived React Flow architecture, timeline, tool and JSON inspection.
-- [ ] 8. Live execution delivery and Recharts dashboards of measured metrics.
+- [x] 8. Live execution delivery and Recharts dashboards of measured metrics.
 
 Each milestone requires significant-module tests, acceptance results, accurate
 service docs and diagrams, and a descriptive incremental commit.

@@ -259,3 +259,28 @@ build passed; 75 Python tests passed after hardening nonfinite/redaction payload
 A real Gemini currency trace was inspected in Chromium: graph node count matched
 the actual spans, tool JSON was selectable, architecture and log filters worked,
 and 390px mobile overflow was corrected. Screenshot review confirmed rendering.
+
+## Feature: live execution and measured monitoring
+
+Added bounded fetch/SSE submission with early IDs, actual started/completed spans,
+heartbeat, gap indication and safe completion/errors. Four live slots and bounded
+session-lock waits prevent unbounded queues. Browser disconnection never triggers
+a submission retry; server results remain in history. Running duration is unknown.
+
+Added retained-operation metrics, nearest-rank latency percentiles, active turns,
+model/tool usage, nullable reported tokens and actual agent/Go health. Gemini health
+and costs remain explicitly unavailable. Recharts plots measured turn samples;
+polls do not overlap and stale metrics are identified on failure. Hardened HTTP
+payload inspection, CLI command logs and backend error log severity.
+
+Python: 81 tests passed. Real-browser SSE verified actual start/completion events,
+Gemini/tool execution, matching measured dashboard trace, chart, safe browser logs
+and mobile layout. Automated accessibility audit and final checks are recorded in
+the acceptance section after the final review.
+
+Live monitoring acceptance: 20 frontend tests, TypeScript/boundary checks and
+production build passed; 81 Python tests and Go tests/vet passed. Chromium verified
+early live events, final Gemini/tool execution, matching measured chart data,
+request logs and 390px mobile layout. Automated axe WCAG 2/2.1 A/AA checks found
+no violations across Chat, Explorer, Architecture, Logs and Dashboard after ARIA
+fixes. Views are lazy-loaded to avoid loading chart/graph libraries on chat startup.

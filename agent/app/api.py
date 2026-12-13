@@ -20,8 +20,10 @@ from app.contracts import (
     SessionDetail,
     SessionSummary,
 )
+from app.metrics import service_health, summarize
 from app.observability import logger
 from app.sessions import ApiError, SessionStore
+from app.streaming import StreamRunner, install_streaming
 from app.turn import Conversation
 
 
@@ -54,25 +56,30 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if session_factory is not None:
-            app.state.sessions = make_store(session_factory)
-            yield
-            return
+        with StreamRunner() as runner:
+            app.state.runs = runner
+            if session_factory is not None:
+                app.state.sessions = make_store(session_factory)
+                yield
+                return
 
-        # The provider client lives for the process; chats are session-specific.
-        # Lazy import also allows API contract tests without provider credentials.
-        from app.llm.client import create_chat, create_client, generate_response
+            # The provider client lives for the process; chats are session-specific.
+            # Lazy import also allows API contract tests without provider credentials.
+            from app.llm.client import create_chat, create_client, generate_response
 
-        with create_client() as client:
+            with create_client() as client:
 
-            def factory() -> Conversation:
-                return Conversation(
-                    lambda history: create_chat(client, history=history),
-                    generate_response,
-                )
+                def factory() -> Conversation:
+                    return Conversation(
+                        lambda history: create_chat(client, history=history),
+                        generate_response,
+                    )
 
-            app.state.sessions = make_store(factory)
-            yield
+                app.state.sessions = make_store(factory)
+                try:
+                    yield
+                finally:
+                    runner.pool.shutdown(wait=True, cancel_futures=True)
 
     app = FastAPI(title="Agentic Data Orchestrator", version="0.1.0", lifespan=lifespan)
 
@@ -179,7 +186,7 @@ def create_app(
         events = store.execution.get(trace_id)
         if events is None:
             raise ApiError(404, "TRACE_NOT_FOUND", "Trace unavailable or expired.")
-        return {"trace_id": trace_id, "spans": events}
+        return {"trace_id": trace_id, "spans": events, "truncated": len(events) >= 128}
 
     @app.get("/api/logs")
     def logs(
@@ -212,6 +219,15 @@ def create_app(
             ],
         }
 
+    @app.get("/api/metrics")
+    def metrics(store: Store):
+        return summarize(store.execution)
+
+    @app.get("/api/services/health")
+    def services():
+        return service_health()
+
+    install_streaming(app)
     return app
 
 

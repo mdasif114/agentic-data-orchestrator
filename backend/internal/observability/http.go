@@ -43,7 +43,12 @@ func id(n int) string {
 	return hex.EncodeToString(b)
 }
 func emit(s span) {
-	slog.Info("execution", "service", s.Service, "operation", s.Operation, "trace_id", s.TraceID, "span_id", s.SpanID, "parent_span_id", s.ParentID, "status", s.Status, "duration_ms", s.Duration, "route", s.Route)
+	attributes := []any{"service", s.Service, "operation", s.Operation, "trace_id", s.TraceID, "span_id", s.SpanID, "parent_span_id", s.ParentID, "status", s.Status, "duration_ms", s.Duration, "route", s.Route}
+	if s.Status == "error" {
+		slog.Error("execution", attributes...)
+	} else {
+		slog.Info("execution", attributes...)
+	}
 }
 
 type recorder struct {

@@ -26,7 +26,11 @@ export function LogTable({ items }: { items: LogRecord[] }) {
               <td>
                 <code>{e.trace_id ?? "Unavailable (no turn)"}</code>
               </td>
-              <td>{e.duration_ms.toFixed(2)} ms</td>
+              <td>
+                {e.duration_ms === null
+                  ? "Unavailable"
+                  : e.duration_ms.toFixed(2) + " ms"}
+              </td>
             </tr>
           ))}
         </tbody>

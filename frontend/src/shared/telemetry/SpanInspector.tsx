@@ -9,8 +9,11 @@ export function SpanInspector({ span }: { span?: Span }) {
             {span.service} · {span.operation} · {span.status}
           </p>
           <p className="muted">
-            {span.started_at} · {span.duration_ms.toFixed(2)} ms · span{" "}
-            {span.span_id}
+            {span.started_at} ·{" "}
+            {span.duration_ms === null
+              ? "Duration unavailable (running)"
+              : span.duration_ms.toFixed(2) + " ms"}{" "}
+            · span {span.span_id}
           </p>
           <p className="muted">
             Allowlisted request/response fields only. Prompts, provider

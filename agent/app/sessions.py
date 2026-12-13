@@ -28,6 +28,18 @@ class ApiError(Exception):
         self.body = ErrorResponse(code=code, message=message, **context)
 
 
+@contextmanager
+def bounded_lock(lock, timeout):
+    if not lock.acquire(timeout=timeout):
+        raise ApiError(
+            429, "SESSION_BUSY", "Session is busy. Check history before retrying."
+        )
+    try:
+        yield
+    finally:
+        lock.release()
+
+
 @dataclass
 class Session:
     session_id: UUID
@@ -56,10 +68,12 @@ class SessionStore:
         idle_ttl: float = 1800,
         max_turns: int = 50,
         clock: Callable[[], float] = monotonic,
+        lock_timeout: float = 5,
     ):
         if max_sessions < 1 or idle_ttl <= 0 or max_turns < 1:
             raise ValueError("Session limits must be positive.")
         self.execution = ExecutionStore()
+        self._lock_timeout = lock_timeout
         self._factory = factory
         self._max_sessions = max_sessions
         self._idle_ttl = idle_ttl
@@ -104,7 +118,7 @@ class SessionStore:
             session.pins += 1
 
         try:
-            with session.lock:
+            with bounded_lock(session.lock, self._lock_timeout):
                 with self._lock:
                     # A queued operation must not resurrect a deleted session.
                     if self._sessions.get(session.session_id) is not session:
@@ -135,7 +149,7 @@ class SessionStore:
             del self._sessions[session.session_id]
             self.execution.delete_session(session.session_id)
 
-    def chat(self, request: ChatRequest) -> ChatResponse:
+    def chat(self, request: ChatRequest, observer=None) -> ChatResponse:
         with self.access(request.session_id) as session:
             if len(session.turns) >= self._max_turns:
                 raise ApiError(
@@ -155,9 +169,13 @@ class SessionStore:
             try:
                 with (
                     trace_scope(context),
-                    recording(self.execution),
+                    recording(self.execution, observer),
                     operation("turn", code_location="app.sessions:chat"),
                 ):
+                    if observer:
+                        observer(
+                            {"type": "identity", **context.model_dump(mode="json")}
+                        )
                     result = session.conversation.run(request.message)
             except TurnFailure as exc:
                 error = ApiError(exc.status, exc.code, str(exc), **ids)
