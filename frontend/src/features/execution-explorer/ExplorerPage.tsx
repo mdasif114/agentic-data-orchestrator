@@ -22,7 +22,7 @@ export function ExplorerPage({ turns, messageId }: { turns: TurnRecord[]; messag
   const navigate = useNavigate();
   const selected = messageId ? turns.find((turn) => turn.message_id === messageId) : turns[0];
   return <section className="page">
-    <PageHeader title="Execution Explorer" description="Inspect the identifiers, outcome and available metrics for a single demo turn."
+    <PageHeader title="Execution Explorer" description="Inspect the identifiers, outcome and available metrics for a single recorded turn."
       actions={selected && <Link className="secondary-button" to={"/chat/" + selected.session_id}><ArrowLeft size={16} aria-hidden="true" /> Back to chat</Link>} />
     <div className="panel selector-panel">
       <label htmlFor="inspect-turn">Select a conversation turn</label>
@@ -31,7 +31,7 @@ export function ExplorerPage({ turns, messageId }: { turns: TurnRecord[]; messag
         {turns.map((turn) => <option key={turn.message_id} value={turn.message_id}>{turn.prompt} ({turn.status}) · {turn.message_id.slice(-6)}</option>)}
       </select>
     </div>
-    {!selected ? <EmptyState title="Turn not found" description="Choose an available demo turn. Local replays disappear on refresh." /> : <>
+    {!selected ? <EmptyState title="Turn not found" description="Choose an recorded turn from an active session." /> : <>
       <nav className="tabs" aria-label="Execution details">{tabs.map((item) => <Link key={item.value}
         to={traceLink(selected.message_id, item.value)} aria-current={tab === item.value ? "page" : undefined}
         className={tab === item.value ? "tab active" : "tab"}>{item.label}</Link>)}</nav>
@@ -40,10 +40,10 @@ export function ExplorerPage({ turns, messageId }: { turns: TurnRecord[]; messag
         {selected.error && <div className="error-panel"><strong>{selected.error.code}</strong><p>{selected.error.message}</p></div>}</section>}
       {tab === "flow" && <FlowSummary turn={selected} />}
       {tab === "logs" && <section className="panel"><h2>Turn outcome</h2>
-        <p className="muted">Only the demo turn record is available. Application logs, timestamps per operation and provider payloads are not collected yet.</p>
+        <p className="muted">Only the turn summary is available. Application logs, timestamps per operation and provider payloads are not collected yet.</p>
         <dl className="identity-list"><div><dt>Outcome</dt><dd>{selected.status}</dd></div><div><dt>Duration</dt><dd>{formatDuration(selected.duration_ms)}</dd></div>
           {selected.error && <div><dt>Safe error</dt><dd>{selected.error.code}: {selected.error.message}</dd></div>}</dl></section>}
-      {tab === "json" && <section className="panel"><h2>Demo turn JSON</h2><pre className="json-view">{JSON.stringify(selected, null, 2)}</pre></section>}
+      {tab === "json" && <section className="panel"><h2>Turn JSON</h2><pre className="json-view">{JSON.stringify({ ...selected, prompt: "[redacted in inspector]", message: "[redacted in inspector]" }, null, 2)}</pre></section>}
     </>}
   </section>;
 }

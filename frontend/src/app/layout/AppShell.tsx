@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import type { Conversation } from "../../shared/contracts/agent";
-import { DemoNotice } from "../../shared/components/DemoNotice";
 
 const navigation = [
   { path: "/chat", label: "Chat", icon: MessagesSquare },
@@ -16,6 +15,7 @@ const navigation = [
 
 export function AppShell({ conversations, children }: { conversations: Conversation[]; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   useEffect(() => { setOpen(false); }, [location.pathname]);
 
@@ -23,11 +23,12 @@ export function AppShell({ conversations, children }: { conversations: Conversat
     <a className="skip-link" href="#main-content">Skip to content</a>
     <header className="topbar"><div className="topbar-brand">
       <button type="button" className="icon-button mobile-menu" onClick={() => setOpen(!open)}
-        aria-label="Toggle navigation" aria-expanded={open} aria-controls="workspace-sidebar"><Menu size={23} /></button>
+        aria-label="Toggle mobile navigation" aria-expanded={open} aria-controls="workspace-sidebar"><Menu size={23} /></button>
+      <button type="button" className="icon-button desktop-menu" aria-label="Toggle navigation" aria-expanded={!collapsed} aria-controls="workspace-sidebar" onClick={() => setCollapsed(!collapsed)}><Menu size={23} /></button>
       <Link to="/" className="brand-link"><span className="brand-mark"><Boxes size={22} aria-hidden="true" /></span>
         <span><strong>Orchestrator</strong><small>Developer console</small></span></Link>
       </div><span className="topbar-context"><Activity size={15} aria-hidden="true" /> Local development <span className="topbar-separator">/</span> v0.1</span></header>
-    <div className="workspace">
+    <div className={"workspace" + (collapsed ? " workspace-collapsed" : "")}>
       <aside id="workspace-sidebar" className={"sidebar" + (open ? " sidebar-open" : "")}>
         <Link className="primary-button new-chat" to="/chat"><Plus size={19} aria-hidden="true" /> New chat</Link>
         <p className="nav-heading">WORKSPACE</p>
@@ -40,9 +41,9 @@ export function AppShell({ conversations, children }: { conversations: Conversat
           <NavLink key={item.session_id} to={"/chat/" + item.session_id} className={({ isActive }) => isActive ? "conversation-link conversation-active" : "conversation-link"}>
             <MessagesSquare size={15} aria-hidden="true" /><span>{item.title}<small>{item.turns.length} {item.turns.length === 1 ? "turn" : "turns"}</small></span>
           </NavLink>)}</nav>
-        <div className="sidebar-footer"><span className="demo-dot" /> Demo data only<small>React · FastAPI · Go</small></div>
+        <div className="sidebar-footer"><span className="demo-dot" /> Local session memory<small>React · FastAPI · Go</small></div>
       </aside>
-      <main id="main-content" tabIndex={-1} className="main-content"><DemoNotice />{children}</main>
+      <main id="main-content" tabIndex={-1} className="main-content">{children}</main>
     </div>
   </div>;
 }

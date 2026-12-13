@@ -148,3 +148,11 @@ Use scoped access, bounded retention, pagination, sanitisation and trace export.
 In a new chat, ask: **Verify the REST API and modular React UI foundation, then start interactive chat integration. Check the latest repository and follow docs/developer-console.md and frontend/README.md.**
 
 Do not start live API integration, Docker or advanced frameworks until the backend and demo UI acceptance criteria have been verified.
+
+## Current increment: real REST client
+
+The fixture workspace has been removed. Chat and conversations use the existing
+FastAPI endpoints through a same-origin Vite proxy. GET retries are bounded to one
+retry on transport failure; POST submissions never retry automatically. Read
+frontend/README.md for ports, session lifetime and uncertainty handling. The
+observability/explorer milestones still follow container startup.

@@ -2,7 +2,7 @@
 
 A practical agentic AI application that interprets natural language requests, selects approved tools, calls deterministic data services and generates grounded responses.
 
-The project combines a Go backend with a Python Gemini agent accessible through the terminal and a local FastAPI service. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console foundation uses the Sage & Calm Minimalism theme with explicitly labelled demo data. Live API integration remains planned.
+The project combines a Go backend with a Python Gemini agent accessible through the terminal and a local FastAPI service. The agent has conversation memory and registered weather and currency tools. A browser-based Agentic AI Developer Console uses the Sage & Calm Minimalism theme and the FastAPI chat/session endpoints.
 
 ## Implemented functionality
 
@@ -69,7 +69,7 @@ An OpenAI implementation is retained in comments for learning purposes. Gemini i
                            External APIs
 ```
 
-The current CLI remains supported. The browser foundation currently replays demo records only. Its future REST adapter will call FastAPI, not the Gemini API or Go API directly. See [target architecture](docs/diagrams/target-architecture.mmd) and [REST API sequence](docs/diagrams/rest-api-sequence.mmd).
+The current CLI remains supported. The browser calls FastAPI through a same-origin proxy, not the Gemini API or Go API directly. See [target architecture](docs/diagrams/target-architecture.mmd) and [REST API sequence](docs/diagrams/rest-api-sequence.mmd).
 
 ### Separation of responsibilities
 
@@ -77,7 +77,7 @@ The current CLI remains supported. The browser foundation currently replays demo
 - Python owns conversation state, tool dispatch, argument validation and backend HTTP calls.
 - Go owns external API integrations and deterministic data processing.
 - External services provide authoritative data such as current weather.
-- React provides a modular demo interface; live FastAPI calls are the next milestone.
+- React provides live chat, server history and isolated conversation sessions.
 
 The LLM does not execute Go functions directly. It requests a named tool with arguments; Python validates and executes the request and returns the result to the LLM.
 
@@ -308,7 +308,7 @@ These measurements were taken using different prompts and are not a controlled b
 | Native function calling and Go integration | Implemented |
 | Runtime tool validation and bounded agent loop | Implemented |
 | Agent REST API, structured responses and trace context | Local API acceptance passed |
-| React Sage & Calm chat console | Demo foundation verified; REST integration planned |
+| React Sage & Calm chat console | Live chat and isolated sessions implemented |
 | Docker Compose local startup | Planned |
 | Structured logs, distributed tracing and execution explorer | Planned |
 | Live execution events and dashboard | Planned |

@@ -206,3 +206,12 @@ API local acceptance passes; the existing demo UI foundation is verified.
 Live frontend integration, full accessibility/desktop collapse, Compose,
 correlated observability, event-derived explorer and measured monitoring remain
 pending. Demo fixtures are not real logs, metrics or execution traces.
+
+## Feature: live chat and isolated conversations
+
+Replaced the runtime demo adapter with FastAPI session listing/detail/chat/deletion.
+Added validated response contracts, bounded read retries, request timeouts, safe
+transport errors and no automatic submission retries. Added the conversations
+feature, desktop sidebar collapse, and existing mobile navigation/Markdown/metrics.
+Vite proxies same-origin API requests to the local agent. Explorer/monitoring
+remain summary views until instrumentation; no runtime fixtures remain.

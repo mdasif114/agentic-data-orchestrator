@@ -1,6 +1,7 @@
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from "react-router";
-import type { Conversation, TurnRecord } from "../shared/contracts/agent";
-import type { DemoPreset } from "../shared/contracts/demo";
+import { useEffect, useRef } from "react";
+import type { TurnRecord } from "../shared/contracts/agent";
+import { useConversations } from "../features/conversations";
 import { EmptyState } from "../shared/components/EmptyState";
 import { ChatPage } from "../features/chat";
 import { ExplorerPage } from "../features/execution-explorer";
@@ -8,18 +9,21 @@ import { ArchitecturePage } from "../features/architecture";
 import { SystemLogsPage } from "../features/system-logs";
 import { DashboardPage } from "../features/dashboard";
 import { AppShell } from "./layout/AppShell";
-import { presets } from "./data/demoRepository";
-import { useDemoWorkspace } from "./useDemoWorkspace";
 
-function ChatRoute({ conversations, replay }: {
-  conversations: Conversation[]; replay: (preset: DemoPreset, sessionId?: string) => string;
-}) {
+type Workspace = ReturnType<typeof useConversations>;
+function ChatRoute({ workspace }: { workspace: Workspace }) {
   const { sessionId } = useParams();
   const navigate = useNavigate();
-  const conversation = conversations.find((item) => item.session_id === sessionId);
-  if (sessionId && !conversation) return <div className="page"><EmptyState title="Conversation not found" description="Demo replays exist only in the current browser session."><Link className="primary-button" to="/chat">New chat</Link></EmptyState></div>;
-  return <ChatPage key={sessionId ?? "new"} conversation={conversation} presets={presets}
-    onReplay={(preset) => { const id = replay(preset, sessionId); navigate("/chat/" + id); }} />;
+  const generation = useRef(0);
+  useEffect(() => () => { generation.current++; }, [sessionId]);
+  const conversation = workspace.conversations.find(c => c.session_id === sessionId);
+  if (workspace.loading) return <p role="status">Loading conversations…</p>;
+  if (sessionId && !conversation) return <EmptyState title="Conversation not found" description="The session may have expired or been deleted."><Link to="/chat">New chat</Link></EmptyState>;
+  return <><ChatPage key={sessionId ?? "new"} conversation={conversation} busy={workspace.busy} onSend={async message => {
+    const current = generation.current;
+    const id = await workspace.submit(message, sessionId);
+    if (id && generation.current === current) navigate("/chat/" + id);
+  }} />{conversation && <button className="secondary-button" disabled={workspace.busy} onClick={async () => { if (await workspace.remove(conversation.session_id)) navigate("/chat"); }}>Delete conversation</button>}</>;
 }
 
 function ExplorerRoute({ turns }: { turns: TurnRecord[] }) {
@@ -28,11 +32,12 @@ function ExplorerRoute({ turns }: { turns: TurnRecord[] }) {
 }
 
 export function App() {
-  const { conversations, turns, replay } = useDemoWorkspace();
-  return <AppShell conversations={conversations}><Routes>
-    <Route path="/" element={<Navigate to={"/chat/" + conversations[0].session_id} replace />} />
-    <Route path="/chat" element={<ChatRoute conversations={conversations} replay={replay} />} />
-    <Route path="/chat/:sessionId" element={<ChatRoute conversations={conversations} replay={replay} />} />
+  const workspace = useConversations();
+  const { conversations, turns } = workspace;
+  return <AppShell conversations={conversations}>{workspace.error && <div role="alert" className="error-panel">{workspace.error} <button onClick={() => void workspace.refresh()}>Refresh history</button></div>}<Routes>
+    <Route path="/" element={<Navigate to="/chat" replace />} />
+    <Route path="/chat" element={<ChatRoute workspace={workspace} />} />
+    <Route path="/chat/:sessionId" element={<ChatRoute workspace={workspace} />} />
     <Route path="/explorer" element={<ExplorerRoute turns={turns} />} />
     <Route path="/explorer/:messageId" element={<ExplorerRoute turns={turns} />} />
     <Route path="/architecture" element={<ArchitecturePage />} />

@@ -9,8 +9,8 @@ flowchart TD
     ARCH --> SHARED
     LOGS --> SHARED
     DASH --> SHARED
-    APP --> DEMO["Local demo adapter"]
-    DEMO -. "Replaced in interactive chat milestone" .-> API["FastAPI REST adapter"]
+    APP --> CONV["Conversations feature"]
+    CONV --> API["Shared validated REST client"]
     API --> AGENT["Python agent"]
     AGENT --> GO["Go backend"]
     AGENT --> GEMINI["Gemini"]

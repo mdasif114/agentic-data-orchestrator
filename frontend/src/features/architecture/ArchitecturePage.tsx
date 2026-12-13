@@ -3,7 +3,7 @@ import { ArrowDown, Bot, Database, Globe, Server, Workflow } from "lucide-react"
 import { PageHeader } from "../../shared/components/PageHeader";
 
 const nodes = [
-  { title: "React Developer Console", detail: "Browser UI · port 3000 · demo mode", icon: Workflow },
+  { title: "React Developer Console", detail: "Browser UI · port 3000 · REST client", icon: Workflow },
   { title: "Python FastAPI", detail: "Session and turn boundary · port 8000", icon: Server },
   { title: "Shared agent service", detail: "Conversation state, bounded tool execution, validation", icon: Bot },
   { title: "Go backend", detail: "Deterministic weather and currency APIs · port 8080", icon: Database },

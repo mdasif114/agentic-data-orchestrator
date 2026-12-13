@@ -31,3 +31,7 @@
 .main-content { min-width: 0; padding: 22px 30px 44px; }
 @media (max-width: 850px) { .workspace { grid-template-columns: 210px minmax(0, 1fr); } .main-content { padding: 20px 20px 32px; } .sidebar { padding: 18px 10px; } }
 @media (max-width: 680px) { .topbar { padding: 10px 14px; min-height: 65px; } .topbar-context { display: none; } .mobile-menu { display: inline-flex; } .workspace { display: block; } .sidebar { display: none; position: relative; top: auto; height: auto; max-height: 65dvh; border-right: none; border-bottom: 1px solid var(--line); } .sidebar-open { display: flex; } .main-content { padding: 16px 13px 28px; } }
+
+@media (min-width: 681px) { .workspace-collapsed { grid-template-columns: minmax(0, 1fr); } .workspace-collapsed .sidebar { display: none; } }
+
+@media (max-width: 680px) { .desktop-menu { display: none; } }

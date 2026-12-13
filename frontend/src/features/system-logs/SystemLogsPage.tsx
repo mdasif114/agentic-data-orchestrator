@@ -15,7 +15,7 @@ export function SystemLogsPage({ turns }: { turns: TurnRecord[] }) {
     .filter((turn) => (status === "all" || turn.status === status) &&
       [turn.prompt, turn.trace_id, turn.error?.code ?? ""].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return <section className="page">
-    <PageHeader title="System Logs" description="Explore demo turn outcomes. Centralised application logs are not connected." />
+    <PageHeader title="System Logs" description="Explore recorded turn outcomes. Centralised application logs are not connected." />
     <div className="panel"><div className="panel-heading"><h2>Turn records</h2><span className="pill">{results.length} records</span></div>
       <div className="filters">
         <label>Search records<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Prompt, trace ID or error code" /></label>

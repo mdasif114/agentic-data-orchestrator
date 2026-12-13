@@ -6,7 +6,7 @@ export function FlowSummary({ turn }: { turn: TurnRecord }) {
   const metadata = turn.metadata;
   return <section className="panel flow-panel">
     <h2>Recorded operation summary</h2>
-    <p className="muted">Demo counters and tool outcomes, not a reconstructed trace. Exact timing, call order between model and tools, HTTP paths and provider spans are unavailable.</p>
+    <p className="muted">Reported counters and tool outcomes, not a reconstructed trace. Exact timing, call order between model and tools, HTTP paths and provider spans are unavailable.</p>
     <div className="flow-node"><Route size={23} aria-hidden="true" /><div><strong>API turn</strong><small>Session and trace identity</small></div><Status state={turn.status} /></div>
     <ArrowDown className="flow-arrow" aria-hidden="true" size={20} />
     <div className="flow-node"><Bot size={23} aria-hidden="true" /><div><strong>Model execution</strong><small>{metadata ? metadata.model_calls + " reported model calls" : "No model metrics recorded"}</small></div></div>

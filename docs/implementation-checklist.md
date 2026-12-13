@@ -32,7 +32,7 @@ See docs/agent-rest-api.md for the practical limits of this verification.
       12 tests, typecheck, boundary guard, build and Chromium smoke checks.
 - [ ] 3. Sage responsive theme and mobile navigation verified; full keyboard,
       accessibility audit and desktop sidebar collapse remain to complete.
-- [ ] 4. Real FastAPI chat, isolated sessions/history, Markdown, honest metrics,
+- [x] 4. Real FastAPI chat, isolated sessions/history, Markdown, honest metrics,
       per-message Flow/Logs links and error handling.
 - [ ] 5. Compose single-command build/start, health checks, private service network,
       configurable binding and server-side credentials.
