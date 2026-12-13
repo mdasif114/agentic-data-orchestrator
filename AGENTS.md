@@ -65,7 +65,9 @@ npm ci
 npm run check
 ```
 
-Compose verification commands must be added when Compose exists. Do not claim a build or end-to-end startup passed without running it.
+Compose checks: `docker compose up --build -d --wait`,
+`python scripts/verify-compose.py` (add `--live` for one model request), and
+`docker compose ps`. Do not claim a build or end-to-end startup passed without running it.
 
 ## Acceptance criteria
 

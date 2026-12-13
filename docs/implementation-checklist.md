@@ -34,7 +34,7 @@ See docs/agent-rest-api.md for the practical limits of this verification.
       accessibility audit and desktop sidebar collapse remain to complete.
 - [x] 4. Real FastAPI chat, isolated sessions/history, Markdown, honest metrics,
       per-message Flow/Logs links and error handling.
-- [ ] 5. Compose single-command build/start, health checks, private service network,
+- [x] 5. Compose single-command build/start, health checks, private service network,
       configurable binding and server-side credentials.
 - [ ] 6. Structured Python/Go logging, W3C propagation, actual spans, secret
       redaction, bounded local retention and explicit Go event ingestion.

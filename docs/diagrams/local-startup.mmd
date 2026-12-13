@@ -1,0 +1,9 @@
+flowchart LR
+    Browser -->|localhost:3000| Nginx[Frontend static build and reverse proxy]
+    subgraph Compose
+        Nginx -->|api routes| FastAPI[Agent single worker 8010]
+        FastAPI -->|validated tool HTTP| Go[Backend 8080]
+    end
+    FastAPI -->|server credential only| Gemini
+    Go --> OpenMeteo
+    Go --> Frankfurter
