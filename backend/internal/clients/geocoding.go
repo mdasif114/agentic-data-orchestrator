@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/models"
+	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/observability"
 )
 
 const geocodingEndpoint = "https://geocoding-api.open-meteo.com/v1/search"
@@ -28,7 +29,8 @@ func NewGeocodingClient() *GeocodingClient {
 	return &GeocodingClient{
 		endpoint: geocodingEndpoint,
 		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout:   10 * time.Second,
+			Transport: observability.Transport{},
 		},
 	}
 }

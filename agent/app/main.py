@@ -1,7 +1,10 @@
 from time import perf_counter
+from uuid import uuid4
 
 from app.config import settings
 from app.llm.client import create_chat, create_client, generate_response
+from app.observability import ExecutionStore, operation, recording
+from app.trace import TraceContext, trace_scope
 from app.turn import Conversation, TurnFailure, TurnMetadata
 
 
@@ -28,6 +31,8 @@ def main() -> None:
 
     try:
         with create_client() as client:
+            execution = ExecutionStore()
+            session_id = uuid4()
             conversation = Conversation(
                 lambda history: create_chat(client, history=history),
                 generate_response,
@@ -58,7 +63,15 @@ def main() -> None:
 
                 try:
                     print("Processing...", flush=True)
-                    result = conversation.run(prompt)
+                    context = TraceContext(
+                        session_id=session_id, message_id=uuid4(), trace_id=uuid4().hex
+                    )
+                    with (
+                        trace_scope(context),
+                        recording(execution),
+                        operation("cli.turn"),
+                    ):
+                        result = conversation.run(prompt)
                     print_metrics(result.metadata)
                     print(f"\nAgent: {result.message}")
                 except TurnFailure:

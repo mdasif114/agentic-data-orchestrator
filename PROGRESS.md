@@ -235,3 +235,14 @@ are outside the repository; TLS verification stayed enabled. Runtime configurati
 updates were applied to the already-built frontend image to avoid rebuilding node
 layers under the Cloud disk limit. A clean default build without this Cloud's
 certificate proxy remains an environment-dependent check, not a recorded result.
+
+## Feature: end-to-end execution observability
+
+Added bounded trace retention and JSON operation logging across API/CLI, model,
+tool dispatch/validation/execution/rejection, Python backend HTTP, Go handlers and
+provider HTTP headers. W3C context propagates to Go; actual backend measurements
+are returned through a bounded diagnostic header. Added trace and filtered log
+APIs, credential/field redaction, expiry and session cleanup. Browser request logs
+use JSON console records and server trace identifiers where available.
+74 Python tests and Go tests/vet passed; live Gemini currency verified actual
+cross-service span parentage, redaction and deletion. See docs/observability.md.

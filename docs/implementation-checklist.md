@@ -36,7 +36,7 @@ See docs/agent-rest-api.md for the practical limits of this verification.
       per-message Flow/Logs links and error handling.
 - [x] 5. Compose single-command build/start, health checks, private service network,
       configurable binding and server-side credentials.
-- [ ] 6. Structured Python/Go logging, W3C propagation, actual spans, secret
+- [x] 6. Structured Python/Go logging, W3C propagation, actual spans, secret
       redaction, bounded local retention and explicit Go event ingestion.
 - [ ] 7. Event-derived React Flow architecture, timeline, tool and JSON inspection.
 - [ ] 8. Live execution delivery and Recharts dashboards of measured metrics.

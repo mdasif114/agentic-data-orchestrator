@@ -1,11 +1,14 @@
 """Local FastAPI adapter. Run with one Uvicorn worker."""
 
+import json
 from collections.abc import Callable
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from time import perf_counter
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -17,6 +20,7 @@ from app.contracts import (
     SessionDetail,
     SessionSummary,
 )
+from app.observability import logger
 from app.sessions import ApiError, SessionStore
 from app.turn import Conversation
 
@@ -29,7 +33,11 @@ Store = Annotated[SessionStore, Depends(_store)]
 
 
 def _error(status: int, body: ErrorResponse) -> JSONResponse:
-    return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
+    return JSONResponse(
+        status_code=status,
+        content=body.model_dump(mode="json"),
+        headers={"X-Trace-ID": body.trace_id} if body.trace_id else {},
+    )
 
 
 def create_app(
@@ -70,10 +78,36 @@ def create_app(
 
     @app.middleware("http")
     async def unexpected_error(request: Request, call_next):
+        start = perf_counter()
         try:
-            return await call_next(request)
+            response = await call_next(request)
+            route = request.scope.get("route")
+            request.app.state.sessions.execution.http_event(
+                {
+                    "service": "agent",
+                    "operation": "http.request",
+                    "route": getattr(route, "path", "unknown"),
+                    "status_code": response.status_code,
+                    "trace_id": response.headers.get("X-Trace-ID"),
+                    "duration_ms": round((perf_counter() - start) * 1000, 3),
+                    "started_at": datetime.now(UTC).isoformat(),
+                    "level": "ERROR" if response.status_code >= 400 else "INFO",
+                }
+            )
+            response.headers["Cache-Control"] = "no-store"
+            return response
         except Exception:  # noqa: BLE001 — sanitise errors at the adapter boundary
             # Avoid returning or logging raw exception text or request payloads.
+            logger.error(
+                json.dumps(
+                    {
+                        "service": "agent",
+                        "operation": "http.request",
+                        "status_code": 500,
+                        "trace_id": None,
+                    }
+                )
+            )
             return _error(
                 500, ErrorResponse(code="INTERNAL_ERROR", message="Unexpected error.")
             )
@@ -108,9 +142,11 @@ def create_app(
             for status in (404, 409, 422, 429, 500, 502, 504)
         },
     )
-    def chat(request: ChatRequest, store: Store) -> ChatResponse:
+    def chat(request: ChatRequest, store: Store, response: Response) -> ChatResponse:
         # Sync routes run in FastAPI's worker pool, not on the event loop.
-        return store.chat(request)
+        result = store.chat(request)
+        response.headers["X-Trace-ID"] = result.trace_id
+        return result
 
     @app.get("/api/sessions", response_model=list[SessionSummary])
     def sessions(store: Store) -> list[SessionSummary]:
@@ -132,6 +168,37 @@ def create_app(
     def delete(session_id: UUID, store: Store) -> Response:
         store.delete(session_id)
         return Response(status_code=204)
+
+    @app.get("/api/traces/{trace_id}")
+    def trace(trace_id: str, store: Store):
+        events = store.execution.get(trace_id)
+        if events is None:
+            raise ApiError(404, "TRACE_NOT_FOUND", "Trace unavailable or expired.")
+        return {"trace_id": trace_id, "spans": events}
+
+    @app.get("/api/logs")
+    def logs(
+        store: Store,
+        trace_id: str = "",
+        service: str = "",
+        level: str = "",
+        offset: int = Query(0, ge=0),
+        limit: int = Query(100, ge=1, le=200),
+    ):
+        rows = [
+            e
+            for e in store.execution.logs()
+            if (not trace_id or e["trace_id"] == trace_id)
+            and (not service or e["service"] == service)
+            and (not level or e["level"] == level)
+        ]
+        return {
+            "total": len(rows),
+            "items": [
+                {k: v for k, v in e.items() if k != "attributes"}
+                for e in rows[offset : offset + limit]
+            ],
+        }
 
     return app
 

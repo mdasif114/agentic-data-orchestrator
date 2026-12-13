@@ -6,12 +6,13 @@ import (
 	"fmt"           // Formatting and errors
 	"io"            // Reading response bodies
 	"math"          // Numeric validation
-	"net/http"      // HTTP communication
-	"net/url"       // URL query construction
-	"strconv"       // String conversions
-	"time"          // Timestamps and durations
+	"net/http"
+	"net/url" // URL query construction
+	"strconv" // String conversions
+	"time"    // Timestamps and durations
 
 	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/models"
+	"github.com/mdasif114/agentic-data-orchestrator/api-service/internal/observability"
 )
 
 const weatherEndpoint = "https://api.open-meteo.com/v1/forecast"
@@ -34,7 +35,8 @@ func NewWeatherClient() *WeatherClient {
 	return &WeatherClient{
 		endpoint: weatherEndpoint,
 		httpClient: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout:   10 * time.Second,
+			Transport: observability.Transport{},
 		},
 	}
 }
